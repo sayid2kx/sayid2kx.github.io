@@ -20,6 +20,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
+    <script>
+      /* Motion-ready gate: enables CSS entrance states pre-paint (reduced-motion
+         opted out). Removed after 4s if script.js never initializes motion. */
+      (function () {
+        try {
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            document.documentElement.classList.add("motion-ready");
+            setTimeout(function () {
+              if (!window.__motionInit) document.documentElement.classList.remove("motion-ready");
+            }, 4000);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="top" class="page-top">
@@ -81,7 +95,7 @@
             <!-- HERO -->
             <section class="hero">
               <div class="hero-copy">
-                <div class="hero-badge">
+                <div class="hero-badge" data-hero style="--d:0s">
                   <span class="hero-badge-item hero-badge-muted">
                     <span class="hero-badge-icon"><svg class="icon-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span>
                     <span class="mono-label">CS Graduate</span>
@@ -93,11 +107,11 @@
                   </span>
                 </div>
 
-                <h1>Sarowar Jahan <span class="hero-name-wrap"><span class="hero-name">Sayid<span class="hero-name-underline" aria-hidden="true"></span></span></span></h1>
+                <h1 data-hero style="--d:.12s">Sarowar Jahan <span class="hero-name-wrap"><span class="hero-name">Sayid<span class="hero-name-underline" aria-hidden="true"></span></span></span></h1>
 
-                <p class="hero-tagline">Computer Science graduate turned entrepreneur, managing <strong>Shahin Machinery and Hardware Store</strong> in Mymensingh — your trusted supplier for machinery, cycle parts, and general hardware.</p>
+                <p class="hero-tagline" data-hero style="--d:.24s">Computer Science graduate turned entrepreneur, managing <strong>Shahin Machinery and Hardware Store</strong> in Mymensingh — your trusted supplier for machinery, cycle parts, and general hardware.</p>
 
-                <div class="hero-location">
+                <div class="hero-location" data-hero style="--d:.34s">
                   <span class="hero-location-main">
                     <svg class="icon-14 icon-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
                     Bangladesh
@@ -106,19 +120,19 @@
                   <a class="hero-location-link" href="https://share.google/M3bdx9U0iHBYfvYTG" target="_blank" rel="noopener noreferrer">B.O.C More, Ray Bazar, Atharabari</a>
                 </div>
 
-                <div class="hero-actions">
-                  <a href="#store" class="touch-target btn btn-primary">
+                <div class="hero-actions" data-hero style="--d:.44s">
+                  <a href="#store" class="touch-target btn btn-primary" data-magnetic>
                     <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
                     Visit the store
                     <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
                   </a>
-                  <a href="#contact" class="touch-target btn btn-card">
+                  <a href="#contact" class="touch-target btn btn-card" data-magnetic>
                     <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
                     Get in touch
                   </a>
                 </div>
 
-                <div class="hero-socials">
+                <div class="hero-socials" data-hero style="--d:.54s">
                   <span class="socials-label">Find me on</span>
                   <a class="touch-target social-btn" href="https://facebook.com/sayid2kx" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
                   <a class="touch-target social-btn" href="https://x.com/sayid2kx" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" title="X (Twitter)"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.153h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
@@ -127,11 +141,11 @@
                 </div>
               </div>
 
-              <div class="hero-photo-col">
-                <div class="hero-photo-wrap">
+              <div class="hero-photo-col" data-skew>
+                <div class="hero-photo-wrap" data-parallax="-0.05">
                   <div class="hero-photo-glow" aria-hidden="true"></div>
                   <div class="hero-photo-ring">
-                    <div class="hero-photo-inner">
+                    <div class="hero-photo-inner" data-hero="media" style="--d:.25s">
                       <img src="assets/sayid-new.webp" alt="Sarowar Jahan Sayid" width="800" height="800" class="hero-photo" fetchpriority="high" />
                     </div>
                   </div>
@@ -145,13 +159,13 @@
             <!-- LEARNING SIMULATION -->
             <section id="simulation" aria-labelledby="simulation-title" class="simulation-section">
               <div class="simulation-inner">
-                <div class="simulation-head">
+                <div class="simulation-head" data-motion="rise">
                   <span class="eyebrow">Continuous Learning</span>
-                  <h2 id="simulation-title">Study, build, serve</h2>
+                  <h2 id="simulation-title" data-split>Study, build, serve</h2>
                   <p>CS foundations, full-stack code, everyday tools, and business ideas — all feeding the way the store runs today.</p>
                 </div>
-                <div class="simulation-mount">
-                  <div class="simulation-wrap" id="simulation-wrap">
+                <div class="simulation-mount" data-skew>
+                  <div class="simulation-wrap" id="simulation-wrap" data-parallax="0.03">
                     <p class="visually-hidden">Interactive diagram illustrating continuous learning from Study, Code, Tools, and Ideas into daily practice.</p>
                     <canvas id="simulation-canvas" aria-hidden="true"></canvas>
                     <button type="button" class="touch-target simulation-toggle" id="simulation-toggle" aria-pressed="false" aria-label="Stop simulation animation">
@@ -163,15 +177,27 @@
               </div>
             </section>
 
+            <!-- Marquee (decorative; services are listed in the sections above/below) -->
+            <div class="marquee" aria-hidden="true">
+              <div class="marquee-track">
+                <div class="marquee-group">
+                  <span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span><span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span><span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span>
+                </div>
+                <div class="marquee-group">
+                  <span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span><span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span><span class="marquee-item">Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Cycle Parts</span><span class="marquee-dot">✦</span><span class="marquee-item">General Hardware</span><span class="marquee-dot">✦</span><span class="marquee-item">Shahin Machinery</span><span class="marquee-dot">✦</span><span class="marquee-item">Mymensingh</span><span class="marquee-dot">✦</span>
+                </div>
+              </div>
+            </div>
+
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- ABOUT -->
             <section id="about" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">01 · Background</span>
-                <h2 class="section-title">About</h2>
+                <h2 class="section-title" data-split>About</h2>
               </div>
-              <div class="about-grid">
+              <div class="about-grid" data-motion-group>
                 <div class="about-card hover-lift">
                   <div class="icon-box-sm">
                     <svg class="icon-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
@@ -215,7 +241,7 @@
             <section id="gallery" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">02 · Visual Journal</span>
-                <h2 class="section-title">Life In Frames</h2>
+                <h2 class="section-title" data-split>Life In Frames</h2>
                 <p class="section-sub section-sub-narrow">Seven frames — presence, focus, and life outside work.</p>
               </div>
 
@@ -316,7 +342,7 @@
             <section id="journey" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">03 · Timeline</span>
-                <h2 class="section-title">My Journey</h2>
+                <h2 class="section-title" data-split>My Journey</h2>
                 <p class="section-sub">From classrooms to the shop floor — the path from computer science into running the family business.</p>
               </div>
 
@@ -397,7 +423,7 @@
                 <div class="section-head-row">
                   <div>
                     <span class="eyebrow">04 · Open Source</span>
-                    <h2 class="section-title">On GitHub</h2>
+                    <h2 class="section-title" data-split>On GitHub</h2>
                   </div>
                   <div class="github-head-badges">
                     <span class="badge badge-default badge-gap">
@@ -410,7 +436,7 @@
                   </div>
                 </div>
 
-                <div class="mt-6" id="github-body">
+                <div class="mt-6" id="github-body" data-motion="rise">
                   <div aria-label="Loading GitHub profile" aria-busy="true" class="github-skeleton">
                     <div class="github-skeleton-grid">
                       <div class="github-skeleton-profile">
@@ -440,7 +466,7 @@
             <section id="education" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">05 · Academic</span>
-                <h2 class="section-title">Education</h2>
+                <h2 class="section-title" data-split>Education</h2>
                 <p class="section-sub">Formal training in science and computer science, from school in Atharabari to university in Netrokona.</p>
               </div>
 
@@ -508,7 +534,7 @@
               <div class="section-head-row">
                 <div>
                   <span class="eyebrow">06 · Business</span>
-                  <h2 class="section-title">Our Store</h2>
+                  <h2 class="section-title" data-split>Our Store</h2>
                   <p class="section-sub">Machinery, cycle parts, and general hardware under one roof in Ishwargonj, Mymensingh.</p>
                 </div>
               </div>
@@ -573,7 +599,7 @@
                 </div>
               </div>
 
-              <div class="ui-card maps-card ui-card-bordered">
+              <div class="ui-card maps-card ui-card-bordered" data-motion="rise">
                 <div class="maps-layout">
                   <div class="maps-info">
                     <div class="maps-icon"><svg class="icon-20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
@@ -588,7 +614,7 @@
                     </div>
                   </div>
                   <div class="maps-actions">
-                    <a href="https://share.google/M3bdx9U0iHBYfvYTG" target="_blank" rel="noopener noreferrer" class="touch-target btn btn-primary btn-maps-main">
+                    <a href="https://share.google/M3bdx9U0iHBYfvYTG" target="_blank" rel="noopener noreferrer" class="touch-target btn btn-primary btn-maps-main" data-magnetic>
                       <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
                       View on Google Maps
                       <svg class="icon-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
@@ -599,7 +625,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="maps-preview">
+                <div class="maps-preview" data-motion="clip">
                   <iframe
                     src="https://www.google.com/maps?q=24.6450576%2C90.7168827&amp;z=16&amp;output=embed"
                     title="Map preview: Shahin Machinery and Hardware Store, B.O.C More, Ray Bazar, Atharabari, Ishwargonj, Mymensingh"
@@ -618,18 +644,18 @@
             <section id="contact" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">07 · Connect</span>
-                <h2 class="section-title">Get In Touch</h2>
+                <h2 class="section-title" data-split>Get In Touch</h2>
                 <p class="section-sub">Store address, hours, and email — everything you need to visit or write.</p>
               </div>
 
-              <div class="ui-card contact-card ui-card-bordered">
+              <div class="ui-card contact-card ui-card-bordered" data-motion="rise">
                 <div class="contact-head">
                   <div class="contact-head-icon"><svg class="icon-24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg></div>
                   <h3>Shahin Machinery &amp; Hardware Store</h3>
                   <p>Visit the store or reach out directly — open everyday</p>
                 </div>
 
-                <div class="contact-grid">
+                <div class="contact-grid" data-motion-group>
                   <div class="contact-item">
                     <div class="contact-item-icon"><svg class="icon-16 icon-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>
                     <div class="contact-item-body">
@@ -660,7 +686,7 @@
                 <p class="visually-hidden" role="status" aria-live="polite" id="copy-email-status"></p>
 
                 <div class="contact-actions">
-                  <a href="mailto:sayid2kx@gmail.com" class="touch-target btn btn-primary btn-contact-main">
+                  <a href="mailto:sayid2kx@gmail.com" class="touch-target btn btn-primary btn-contact-main" data-magnetic>
                     <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
                     Email Sayid
                   </a>
@@ -678,7 +704,7 @@
 
       <!-- FOOTER -->
       <footer class="site-footer">
-        <div class="footer-inner">
+        <div class="footer-inner" data-motion-group>
           <div class="footer-brand">
               <span class="footer-avatar"><img src="assets/sayid-new.webp" alt="Sarowar Jahan Sayid" width="40" height="40" /></span>
               <span class="footer-name">Sarowar Jahan Sayid</span>

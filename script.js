@@ -243,6 +243,139 @@
     document.querySelectorAll("[data-reveal-dot]").forEach((el) => el.classList.add("is-in"));
   }
 
+  /* ---------- Motion system ----------
+     Split headings, scroll entrances, parallax + scroll-velocity skew,
+     journey line draw, card spotlight, magnetic buttons. All gated on
+     prefers-reduced-motion (CSS entrance states also require no-preference
+     + .motion-ready, so content is never hidden for reduced/no-JS users). */
+  window.__motionInit = true;
+  const finePointer = window.matchMedia("(pointer: fine)");
+
+  // Shared rise reveal for eyebrows/subcopy without per-element HTML churn.
+  document.querySelectorAll(".eyebrow, .section-sub").forEach((el) => {
+    if (!el.hasAttribute("data-motion")) {
+      el.setAttribute("data-motion", "rise");
+      el.style.setProperty("--d", el.classList.contains("section-sub") ? ".15s" : "0s");
+    }
+  });
+
+  // Word-masked split headings; screen readers hear the aria-label text.
+  if (!prefersReducedMotion.matches) {
+    document.querySelectorAll("[data-split]").forEach((el) => {
+      const text = el.textContent.replace(/\s+/g, " ").trim();
+      if (!text) return;
+      el.setAttribute("aria-label", text);
+      el.replaceChildren();
+      text.split(" ").forEach((word, i) => {
+        if (i) el.appendChild(document.createTextNode(" "));
+        const wrap = document.createElement("span");
+        wrap.className = "split-w";
+        wrap.setAttribute("aria-hidden", "true");
+        const inner = document.createElement("span");
+        inner.className = "split-wi";
+        inner.textContent = word;
+        inner.style.setProperty("--wi", String(i));
+        wrap.appendChild(inner);
+        el.appendChild(wrap);
+      });
+      el.classList.add("split-ready");
+    });
+  }
+
+  const motionEls = document.querySelectorAll("[data-motion], [data-motion-group], [data-split]");
+  if (!prefersReducedMotion.matches && "IntersectionObserver" in window) {
+    const motionIo = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) { entry.target.classList.add("is-in"); motionIo.unobserve(entry.target); }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+    );
+    motionEls.forEach((el) => motionIo.observe(el));
+  } else {
+    motionEls.forEach((el) => el.classList.add("is-in"));
+  }
+
+  // Parallax + velocity skew + journey line draw in one settle-stopping rAF loop.
+  const parallaxEls = Array.from(document.querySelectorAll("[data-parallax]"));
+  const skewEls = Array.from(document.querySelectorAll("[data-skew]"));
+  const journeyLines = Array.from(document.querySelectorAll(".journey-line"));
+  let motionRunning = false;
+  let motionLastY = window.scrollY || 0;
+  let motionLastScrollAt = 0;
+  let curSkew = 0;
+  const motionFrame = () => {
+    const vh = window.innerHeight;
+    const y = window.scrollY || 0;
+    const vy = y - motionLastY;
+    motionLastY = y;
+    const targetSkew = Math.max(-1.6, Math.min(1.6, vy * 0.05));
+    curSkew += (targetSkew - curSkew) * 0.14;
+    if (Math.abs(curSkew) < 0.005) curSkew = 0;
+    if (skewEls.length) {
+      const t = curSkew ? `skewX(${curSkew.toFixed(3)}deg)` : "";
+      skewEls.forEach((el) => { el.style.transform = t; });
+    }
+    if (parallaxEls.length) {
+      parallaxEls.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const off = (r.top + r.height / 2 - vh / 2) * -parseFloat(el.dataset.parallax || "0.05");
+        el.style.transform = `translateY(${off.toFixed(1)}px)`;
+      });
+    }
+    if (journeyLines.length && !prefersReducedMotion.matches) {
+      journeyLines.forEach((line) => {
+        const r = line.getBoundingClientRect();
+        const p = Math.max(0, Math.min(1, (vh * 0.78 - r.top) / Math.max(r.height, 1)));
+        line.style.transform = `scaleY(${p.toFixed(3)})`;
+      });
+    }
+    if (!curSkew && performance.now() - motionLastScrollAt > 160) { motionRunning = false; return; }
+    requestAnimationFrame(motionFrame);
+  };
+  const kickMotion = () => {
+    motionLastScrollAt = performance.now();
+    if (!motionRunning && !prefersReducedMotion.matches) {
+      motionRunning = true;
+      motionLastY = window.scrollY || 0;
+      requestAnimationFrame(motionFrame);
+    }
+  };
+  if (!prefersReducedMotion.matches && (parallaxEls.length || skewEls.length || journeyLines.length)) {
+    window.addEventListener("scroll", kickMotion, { passive: true });
+    window.addEventListener("resize", kickMotion, { passive: true });
+    kickMotion();
+  }
+  prefersReducedMotion.addEventListener?.("change", (e) => {
+    if (!e.matches) return;
+    motionEls.forEach((el) => el.classList.add("is-in"));
+    document.querySelectorAll("[data-parallax], [data-skew], .journey-line").forEach((el) => { el.style.transform = ""; });
+  });
+
+  // Card spotlight: track pointer position as --mx/--my custom properties.
+  if (finePointer.matches && !prefersReducedMotion.matches) {
+    document.addEventListener("pointermove", (e) => {
+      const card = e.target instanceof Element ? e.target.closest(".ui-card") : null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      card.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    }, { passive: true });
+
+    // Magnetic buttons: drift toward the cursor (clamped), spring back on leave.
+    document.querySelectorAll("[data-magnetic]").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        const x = Math.max(-8, Math.min(8, (e.clientX - (r.left + r.width / 2)) * 0.22));
+        const yy = Math.max(-6, Math.min(6, (e.clientY - (r.top + r.height / 2)) * 0.3));
+        el.style.transform = `translate(${x.toFixed(1)}px, ${yy.toFixed(1)}px)`;
+      });
+      el.addEventListener("pointerleave", () => { el.style.transform = ""; });
+    });
+  }
+
   /* ============================================================
      GalleryRing (3D carousel + lightbox)
      ============================================================ */
@@ -500,6 +633,18 @@
     if (lightboxCounter) lightboxCounter.textContent = `${String(lightboxIndex + 1).padStart(2, "0")} / ${String(TOTAL).padStart(2, "0")}`;
     if (lightboxCaptionText) lightboxCaptionText.textContent = caption;
     if (lightboxTitle) lightboxTitle.textContent = caption ? `Photo preview: ${caption}` : "Gallery preview";
+    // Crossfade-scale the incoming frame (prev/next/swipe/open).
+    if (!prefersReducedMotion.matches && typeof lightboxImage.animate === "function") {
+      try {
+        lightboxImage.animate(
+          [
+            { opacity: 0.35, transform: "scale(1.02)", filter: "blur(6px)" },
+            { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
+          ],
+          { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+        );
+      } catch {}
+    }
   }
   function openLightbox(index, opener) {
     if (!lightboxRoot) return;
@@ -513,11 +658,25 @@
   function closeLightbox() {
     if (!lightboxRoot || lightboxIndex === null) return;
     lightboxIndex = null;
-    lightboxRoot.hidden = true;
-    document.body.classList.remove("lightbox-open");
-    if (lightboxImage) { lightboxImage.removeAttribute("src"); lightboxImage.alt = ""; }
-    lastOpener?.focus();
+    const opener = lastOpener;
     lastOpener = null;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      lightboxRoot.hidden = true;
+      document.body.classList.remove("lightbox-open");
+      if (lightboxImage) { lightboxImage.removeAttribute("src"); lightboxImage.alt = ""; }
+      opener?.focus();
+    };
+    // Exit animation (CSS handles entry); fall back to instant close.
+    if (!prefersReducedMotion.matches && typeof lightboxRoot.animate === "function") {
+      const anim = lightboxRoot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: "cubic-bezier(0.5, 0, 0.75, 0)" });
+      anim.onfinish = finish;
+      setTimeout(finish, 320); // safety if onfinish never fires
+    } else {
+      finish();
+    }
   }
   lightboxCloseBtn?.addEventListener("click", closeLightbox);
   lightboxOverlay?.addEventListener("click", closeLightbox);
