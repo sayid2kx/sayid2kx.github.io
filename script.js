@@ -281,7 +281,7 @@
   }
 
   const ringState = {
-    angle: 0, radius: 220, dragging: false, captured: false, hovering: false,
+    angle: 0, radius: 220, dragging: false, captured: false,
     moved: false, lastX: 0, downX: 0, resumeAt: 0, anim: null, raf: 0, last: 0,
   };
   let activeFrame = 0;
@@ -293,10 +293,28 @@
   function syncPauseButton() {
     if (!pauseBtn) return;
     pauseBtn.setAttribute("aria-label", autoPaused ? "Resume automatic gallery spin" : "Pause automatic gallery spin");
-    if (pauseIcon) pauseIcon.hidden = autoPaused;
-    if (playIcon) playIcon.hidden = !autoPaused;
+    pauseBtn.setAttribute("aria-pressed", String(autoPaused));
+    // The icons are SVGs: setting the `hidden` IDL property on an SVG element
+    // does not reflect to the content attribute (it only creates an expando),
+    // so the [hidden] CSS rule never applies and the icon never swaps.
+    // Toggle the attribute directly instead.
+    if (pauseIcon) {
+      if (autoPaused) pauseIcon.setAttribute("hidden", "");
+      else pauseIcon.removeAttribute("hidden");
+    }
+    if (playIcon) {
+      if (autoPaused) playIcon.removeAttribute("hidden");
+      else playIcon.setAttribute("hidden", "");
+    }
   }
-  function setAutoPaused(paused) { autoPaused = paused; syncPauseButton(); }
+  function setAutoPaused(paused) {
+    autoPaused = paused;
+    // Resuming via the button should restart the spin immediately, not
+    // wait out a leftover drag/hover resume delay — including the delay a
+    // still-running goToFrame animation would set when it completes.
+    if (!paused) { ringState.resumeAt = 0; ringState.anim = null; }
+    syncPauseButton();
+  }
 
   function layoutRing() {
     const cell = cells[0];
@@ -375,8 +393,11 @@
         st.angle = st.anim.from + (st.anim.to - st.anim.from) * e;
         if (k >= 1) { st.anim = null; st.resumeAt = t + 2400; }
       } else {
+        // NOTE: no hover-pause — hovering the gallery (or a tap's synthesized
+        // hover on touch devices, which may never fire mouseleave) froze the
+        // slow auto-spin indefinitely. The pause button is the explicit stop.
         const paused =
-          autoPaused || st.dragging || st.hovering || lightboxIndex !== null ||
+          autoPaused || st.dragging || lightboxIndex !== null ||
           !stageVisible || document.hidden || t < st.resumeAt;
         if (!paused && dt > 0) st.angle = (st.angle - RING_SPEED * dt) % 360;
       }
@@ -426,11 +447,11 @@
     };
     stage.addEventListener("pointerup", onRingEnd);
     stage.addEventListener("pointercancel", onRingEnd);
-    stage.addEventListener("mouseenter", () => { ringState.hovering = true; });
-    stage.addEventListener("mouseleave", () => {
-      ringState.hovering = false;
-      ringState.resumeAt = performance.now() + 1200;
-    });
+    // Safety net: if a drag ends outside the stage without pointer capture,
+    // also clear `dragging`/`resumeAt (= Infinity)` here — otherwise the
+    // auto-spin would stay paused forever.
+    window.addEventListener("pointerup", onRingEnd);
+    window.addEventListener("pointercancel", onRingEnd);
 
     ringCards.forEach((btn, i) => {
       btn.addEventListener("focus", () => goToFrame(i, false));
