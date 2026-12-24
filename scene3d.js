@@ -1,12 +1,14 @@
 /* ============================================================
    scene3d.js — the fully-3D layer of the portfolio.
    Two Three.js renderers:
-   1. #webgl-bg — one fixed world behind the whole page. The camera
-      flies down a shaft of chapter "stations" as you scroll: a brass
-      gear machine (hero), blueprint frames,
+   1. #webgl-bg — one fixed world behind the page, desktop only and
+      masked (style.css) to the two free strips beside the main
+      column. The camera flies down a shaft of chapter "stations" as
+      you scroll: a brass gear machine (hero), blueprint frames,
       a photo halo, a journey path, a voxel contribution skyline,
       stacked education slabs, the store's gear shelf, and a contact
-      signal core. Mouse position parallaxes the camera.
+      signal core. Mouse position parallaxes the camera. On screens
+      below 1200px this scene is not built or rendered at all.
    2. #gallery-webgl — the "Life In Frames" photo ring as textured
       3D planes: drag to spin, click a frame to open the lightbox
       (handled by script.js via the "gallery:open" event).
@@ -33,7 +35,16 @@ const PHOTO_FOCALS = [
 ];
 const CHAPTER_NAMES = ["Intro", "About", "Gallery", "Journey", "GitHub", "Education", "Store", "Contact"];
 const STATION_GAP = 4.4;
-const SIDE_X = [7.2, 6.8, 0, -6.4, 6.8, -6.8, 6.8, 0];
+/* Desktop-only background world: each station sits in one of the two
+   free strips beside the main column (sign = side; the magnitude is
+   recomputed per viewport in resize()). Below 1200px the background
+   scene is never built or rendered — only the in-container gallery
+   ring (#gallery-webgl) runs, on every screen size. */
+const SIDE_X = [7.2, 6.8, -6.8, -6.4, 6.8, -6.8, 6.8, -6.8];
+const desktop3d = window.matchMedia("(min-width: 1200px)");
+/* Crossing the breakpoint swaps which scenes exist, so reload once
+   and let init() re-decide from scratch. */
+desktop3d.addEventListener?.("change", () => window.location.reload());
 
 /* Low-end phone tier (e.g. Helio G-class, 4 GB RAM): coarse pointer on a
    small screen, or a device reporting little memory / few cores. The
@@ -812,19 +823,22 @@ function init() {
       return;
     }
   } catch { /* storage unavailable: attempt init as usual */ }
+  const showBg = desktop3d.matches;
   const bgCanvas = document.getElementById("webgl-bg");
   const galleryCanvas = document.getElementById("gallery-webgl");
   const chapterEls = Array.from(document.querySelectorAll("[data-chapter]"))
     .sort((a, b) => Number(a.dataset.chapter) - Number(b.dataset.chapter));
-  if (!bgCanvas || chapterEls.length === 0) { fail3d(); return; }
+  if ((showBg && !bgCanvas) || chapterEls.length === 0) { fail3d(); return; }
 
-  let renderer;
+  let renderer = null;
   let galleryRenderer = null;
   try {
-    renderer = new THREE.WebGLRenderer({
-      canvas: bgCanvas, antialias: !lite3d, alpha: true,
-      powerPreference: lite3d ? "low-power" : "high-performance",
-    });
+    if (showBg) {
+      renderer = new THREE.WebGLRenderer({
+        canvas: bgCanvas, antialias: !lite3d, alpha: true,
+        powerPreference: lite3d ? "low-power" : "high-performance",
+      });
+    }
     if (galleryCanvas) {
       galleryRenderer = new THREE.WebGLRenderer({ canvas: galleryCanvas, antialias: !lite3d, alpha: true });
     }
@@ -832,11 +846,13 @@ function init() {
     fail3d();
     return;
   }
-  const maxPR = lite3d ? 1.15 : Math.min(window.devicePixelRatio || 1, isCoarse ? 1.6 : 2);
-  renderer.setPixelRatio(maxPR);
-  renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  if (showBg) {
+    const maxPR = lite3d ? 1.15 : Math.min(window.devicePixelRatio || 1, isCoarse ? 1.6 : 2);
+    renderer.setPixelRatio(maxPR);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+  }
   if (galleryRenderer) {
     galleryRenderer.setPixelRatio(lite3d ? 1.2 : Math.min(window.devicePixelRatio || 1, 2));
     galleryRenderer.setClearColor(0x000000, 0);
@@ -847,7 +863,7 @@ function init() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xe9f6f1, 0.02);
   addLights(scene);
-  if (RoomEnvironment) {
+  if (showBg && RoomEnvironment) {
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -868,7 +884,7 @@ function init() {
     buildStoreShelf,
     buildContactSignal,
   ];
-  const stations = builders.map((build, i) => {
+  const stations = showBg ? builders.map((build, i) => {
     const { group, update } = build();
     const y = -i * STATION_GAP;
     group.position.set(SIDE_X[i] || 0, y, i === 2 ? -1.2 : 0);
@@ -886,8 +902,8 @@ function init() {
         }
       }
     });
-    return { group, update, fadeMats, index: i, baseX: SIDE_X[i] || 0, y };
-  });
+    return { group, update, fadeMats, index: i, signX: Math.sign(SIDE_X[i]) || 1, x: SIDE_X[i] || 0, y };
+  }) : [];
 
   /* Global drifting dust between stations. */
   const dustCount = lite3d ? 180 : isCoarse ? 380 : 750;
@@ -910,7 +926,7 @@ function init() {
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
     size: 0.05, vertexColors: true, transparent: true, opacity: 0.75, sizeAttenuation: true, depthWrite: false,
   }));
-  scene.add(dust);
+  if (showBg) scene.add(dust);
 
   /* Gallery scene. */
   let gallery = null;
@@ -952,7 +968,7 @@ function init() {
     hud.appendChild(a);
     return a;
   });
-  document.body.appendChild(hud);
+  if (showBg) document.body.appendChild(hud);
   let hudActive = -1;
   const syncHud = (idx) => {
     if (idx === hudActive) return;
@@ -962,7 +978,7 @@ function init() {
 
   /* DOM 3D: sections tilt as they fly past center; hero photo tilts
      with the pointer (fine pointers, motion allowed). */
-  chapterEls.forEach((el) => el.classList.add("fly-panel"));
+  if (showBg) chapterEls.forEach((el) => el.classList.add("fly-panel"));
   const heroPhoto = document.querySelector(".hero-photo-wrap");
   const heroSection = document.getElementById("hero");
   let tiltX = 0; let tiltY = 0; let tiltTX = 0; let tiltTY = 0;
@@ -979,7 +995,7 @@ function init() {
     heroSection.addEventListener("pointerleave", () => { tiltTX = 0; tiltTY = 0; });
   }
   const applyFly = () => {
-    if (lite3d || reducedMotion.matches) return;
+    if (!showBg || lite3d || reducedMotion.matches) return;
     const vh = window.innerHeight;
     for (const el of chapterEls) {
       const r = el.getBoundingClientRect();
@@ -996,6 +1012,7 @@ function init() {
   /* Scroll → continuous chapter index. */
   let centers = [];
   const computeCenters = () => {
+    if (!showBg) return;
     const vh = window.innerHeight;
     centers = chapterEls.map((el) => {
       const r = el.getBoundingClientRect();
@@ -1030,21 +1047,30 @@ function init() {
   const desiredTarget = new THREE.Vector3();
   const smooth01 = (x) => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
-  /* Resize. Desktop and phone cameras frame differently: portrait
-     screens get a pulled-back camera (their horizontal FOV is tiny)
-     so stations still peek in from the panel edges instead of
-     vanishing off-screen. */
-  let sideScale = 1;
+  /* Resize. The background world only runs on desktop, where the
+     canvas is masked to the two strips beside the 960px column
+     (style.css --main-col-half: 488px = 960/2 + 8px gap). Centre each
+     station in its strip: the strip's centre sits at NDC
+     0.5 + 488/width, and with the camera/target X-factors in frame()
+     (0.08 each) a station at world X projects to roughly
+     X·(1−0.08−0.08) / (camZ·tan(hFov/2)) — solved below for X. */
   let camZ = 8.8;
   const resize = () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camZ = camera.aspect < 0.75 ? 13.5 : camera.aspect < 1.15 ? 10.5 : 8.8;
-    sideScale = THREE.MathUtils.clamp(camera.aspect / 1.35, 0.38, 1);
-    for (const st of stations) st.group.position.x = st.baseX * sideScale;
-    camera.updateProjectionMatrix();
+    if (showBg) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camZ = camera.aspect < 0.75 ? 13.5 : camera.aspect < 1.15 ? 10.5 : 8.8;
+      const tanh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+      const gutterCentreNdc = 0.5 + 488 / w;
+      const stationAbsX = THREE.MathUtils.clamp((gutterCentreNdc * camZ * tanh) / 0.84, 4.5, 9);
+      for (const st of stations) {
+        st.x = st.signX * stationAbsX;
+        st.group.position.x = st.x;
+      }
+      camera.updateProjectionMatrix();
+    }
     if (galleryRenderer && galleryCanvas) {
       const cw = galleryCanvas.clientWidth || galleryCanvas.parentElement.clientWidth || 800;
       const ch = galleryCanvas.clientHeight || 420;
@@ -1103,51 +1129,53 @@ function init() {
     if (!isPaused) animTime += dt;
     const animDt = isPaused ? 0 : dt;
 
-    const floatIdx = chapterAt(window.scrollY || 0);
-    syncHud(Math.round(floatIdx));
+    if (showBg) {
+      const floatIdx = chapterAt(window.scrollY || 0);
+      syncHud(Math.round(floatIdx));
 
-    // Camera keyframes interpolated between neighbouring stations.
-    const i0 = Math.floor(floatIdx);
-    const i1 = Math.min(i0 + 1, stations.length - 1);
-    const f = smooth01(floatIdx - i0);
-    const stA = stations[i0];
-    const stB = stations[i1];
-    const ax = stA.baseX * sideScale;
-    const bx = stB.baseX * sideScale;
-    const stationX = THREE.MathUtils.lerp(ax, bx, f);
-    const stationY = THREE.MathUtils.lerp(stA.y, stB.y, f);
-    mouseX = THREE.MathUtils.damp(mouseX, mouseTX, 4, dt);
-    mouseY = THREE.MathUtils.damp(mouseY, mouseTY, 4, dt);
-    const par = reducedMotion.matches ? 0 : 1;
-    desiredPos.set(
-      -stationX * 0.24 + mouseX * 0.85 * par,
-      stationY + 1.35 - mouseY * 0.5 * par,
-      camZ
-    );
-    desiredTarget.set(
-      stationX * 0.45 + mouseX * 0.3 * par,
-      stationY - 0.1 - mouseY * 0.25 * par,
-      0
-    );
-    const k = 1 - Math.exp(-3.4 * dt);
-    camPos.lerp(desiredPos, k);
-    camTarget.lerp(desiredTarget, k);
-    camera.position.copy(camPos);
-    camera.lookAt(camTarget);
+      // Camera keyframes interpolated between neighbouring stations.
+      // Small X-factors keep the camera near centre so each station
+      // stays framed in its side strip (see resize()).
+      const i0 = Math.floor(floatIdx);
+      const i1 = Math.min(i0 + 1, stations.length - 1);
+      const f = smooth01(floatIdx - i0);
+      const stA = stations[i0];
+      const stB = stations[i1];
+      const stationX = THREE.MathUtils.lerp(stA.x, stB.x, f);
+      const stationY = THREE.MathUtils.lerp(stA.y, stB.y, f);
+      mouseX = THREE.MathUtils.damp(mouseX, mouseTX, 4, dt);
+      mouseY = THREE.MathUtils.damp(mouseY, mouseTY, 4, dt);
+      const par = reducedMotion.matches ? 0 : 1;
+      desiredPos.set(
+        -stationX * 0.08 + mouseX * 0.85 * par,
+        stationY + 1.35 - mouseY * 0.5 * par,
+        camZ
+      );
+      desiredTarget.set(
+        stationX * 0.08 + mouseX * 0.3 * par,
+        stationY - 0.1 - mouseY * 0.25 * par,
+        0
+      );
+      const k = 1 - Math.exp(-3.4 * dt);
+      camPos.lerp(desiredPos, k);
+      camTarget.lerp(desiredTarget, k);
+      camera.position.copy(camPos);
+      camera.lookAt(camTarget);
 
-    // Stations: fade/visibility by proximity, run their animations.
-    for (const st of stations) {
-      const w = Math.pow(smooth01(1 - Math.abs(floatIdx - st.index)), 1.4);
-      const visible = w > 0.02;
-      st.group.visible = visible;
-      if (!visible) continue;
-      for (const rec of st.fadeMats) rec.mat.opacity = rec.base * w;
-      st.update(animTime, animDt, w, dt);
+      // Stations: fade/visibility by proximity, run their animations.
+      for (const st of stations) {
+        const w = Math.pow(smooth01(1 - Math.abs(floatIdx - st.index)), 1.4);
+        const visible = w > 0.02;
+        st.group.visible = visible;
+        if (!visible) continue;
+        for (const rec of st.fadeMats) rec.mat.opacity = rec.base * w;
+        st.update(animTime, animDt, w, dt);
+      }
+      dust.rotation.y = animTime * 0.008;
+      dust.position.y = Math.sin(animTime * 0.1) * 0.15;
+
+      renderer.render(scene, camera);
     }
-    dust.rotation.y = animTime * 0.008;
-    dust.position.y = Math.sin(animTime * 0.1) * 0.15;
-
-    renderer.render(scene, camera);
 
     if (galleryRenderer && galleryScene && galleryVisible && !document.hidden) {
       if (gallery) gallery.update(dt);
@@ -1170,7 +1198,7 @@ function init() {
   /* Context loss: drop .has-webgl so fallbacks return next visit
      (the already-running DOM fallbacks are unaffected this visit
      except the gallery ring, which stays static). */
-  bgCanvas.addEventListener("webglcontextlost", (e) => {
+  if (showBg) bgCanvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     fail3d();
   });

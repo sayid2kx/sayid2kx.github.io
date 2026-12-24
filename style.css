@@ -49,6 +49,11 @@
   --accent-soft: rgba(13, 148, 136, 0.08);
   --grain-opacity: 0.014;
   --main-gradient: linear-gradient(180deg, #c2d8cf, #b6c6c0);
+  /* Half of the main column (960px, see .main-wrap below) plus an 8px
+     breathing gap. The desktop 3D canvas is masked to the two free
+     strips outside 2× this width; scene3d.js centres each station in
+     those strips using the same 488px value. */
+  --main-col-half: 488px;
   --hairline: 1px solid #c7dbd3;
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
@@ -1034,9 +1039,22 @@ body::before { z-index: 90; }
 @media (prefers-reduced-motion: no-preference) {
   .webgl-fallback-bg::before { animation: bg-aurora-drift 26s ease-in-out infinite alternate; }
 }
+/* Background flight scene: desktop only, and only in the two free
+   strips beside the main column — the centre band (the 960px column
+   plus the --main-col-half gap) is masked out, so no 3D shows through
+   the glass panel. Below 1200px the canvas stays hidden entirely
+   (scene3d.js also skips building/rendering it); the in-container 3D
+   (pyramid, gallery ring, hero tilt) is unaffected on every screen. */
 #webgl-bg {
-  position: fixed; inset: 0; z-index: 0; display: block;
+  position: fixed; inset: 0; z-index: 0; display: none;
   width: 100%; height: 100%; pointer-events: none;
+}
+@media (min-width: 1200px) {
+  #webgl-bg {
+    display: block;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - var(--main-col-half) - 24px), transparent calc(50% - var(--main-col-half)), transparent calc(50% + var(--main-col-half)), #000 calc(50% + var(--main-col-half) + 24px));
+            mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - var(--main-col-half) - 24px), transparent calc(50% - var(--main-col-half)), transparent calc(50% + var(--main-col-half)), #000 calc(50% + var(--main-col-half) + 24px));
+  }
 }
 /* The page glass floats above the world instead of painting over it. */
 .page-top { background: transparent; z-index: 1; }
@@ -1175,7 +1193,7 @@ html.has-webgl .ring-stage { display: none; }
   display: none; flex-direction: column; align-items: flex-end; gap: 0.8rem;
 }
 html.has-webgl .chapter-hud { display: flex; }
-@media (max-width: 1160px) { .chapter-hud { display: none !important; } }
+@media (max-width: 1199.98px) { .chapter-hud { display: none !important; } }
 .chapter-hud a {
   display: flex; align-items: center; gap: 0.55rem; color: var(--muted-foreground);
   font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
