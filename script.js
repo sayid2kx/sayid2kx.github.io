@@ -1,9 +1,10 @@
-/* Static port of next-app sources:
-   - src/app/page.tsx (header, hero, sections, footer, scroll state, copy, scrollspy)
-   - src/components/GalleryRing.tsx (3D ring + lightbox Dialog)
-   - src/components/GitHubProfile.tsx (GitHub API + fallback + contribution chart)
-   - src/components/LearningSimulation.tsx (canvas animation)
-   - src/components/StoreStatus.tsx (Asia/Dhaka open/closed pill) */
+/* Page behavior (vanilla JS):
+   - header/nav, scrollspy, mobile sheet, copy buttons, store status
+   - GalleryRing: CSS 3D ring + lightbox Dialog (fallback when WebGL is
+     unavailable; with WebGL, scene3d.js renders the ring and opens
+     frames here via the "gallery:open" event)
+   - GitHubProfile: GitHub API + fallback + contribution chart
+   - StoreStatus: Asia/Dhaka open/closed pill */
 (() => {
   "use strict";
 
@@ -506,7 +507,10 @@
     goToFrame(nextIdx, true);
   }
 
-  if (stage && ringEl) {
+  // With WebGL the photo ring is rendered in 3D by scene3d.js instead;
+  // this CSS ring (and its loops/listeners) only runs as the fallback.
+  const useDomRing = !document.documentElement.classList.contains("has-webgl");
+  if (stage && ringEl && useDomRing) {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (mq.matches) setAutoPaused(true);
     const onMqChange = (e) => setAutoPaused(e.matches);
@@ -678,6 +682,14 @@
       finish();
     }
   }
+  // The WebGL gallery (scene3d.js) opens frames through this event;
+  // detail.opener is refocused on close (the <canvas> itself).
+  window.addEventListener("gallery:open", (event) => {
+    const index = event.detail?.index;
+    if (Number.isInteger(index) && index >= 0 && index < TOTAL) {
+      openLightbox(index, event.detail?.opener || ringCards[index] || null);
+    }
+  });
   lightboxCloseBtn?.addEventListener("click", closeLightbox);
   lightboxOverlay?.addEventListener("click", closeLightbox);
   lightboxPrevBtn?.addEventListener("click", () => {
@@ -727,484 +739,65 @@
     if (e.key === "Escape") closeSheet(true);
   });
 
-  /* ============================================================
-     LearningSimulation (canvas) — port of LearningSimulation.tsx
-     ============================================================ */
-  const simCanvas = document.getElementById("simulation-canvas");
-  const simWrap = document.getElementById("simulation-wrap");
-  const simToggle = document.getElementById("simulation-toggle");
-  if (simCanvas && simWrap) {
-    const CFG = {
-      accent: "#000000", steel: "#52525b", grid: "rgba(0,0,0,0.07)",
-      headStroke: "#000000", shoulder: "rgba(0,0,0,0.42)",
-    };
-    const SOURCE_DETAILS = {
-      book: { title: "Study", subtitle: "CS Foundations" },
-      code: { title: "Code", subtitle: "Full-Stack Web" },
-      tools: { title: "Tools", subtitle: "Machinery & Hardware" },
-      idea: { title: "Ideas", subtitle: "Business Operations" },
-    };
-    const ctx = simCanvas.getContext("2d");
-    if (ctx) {
-      let W = 0, H = 0;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let raf = 0, running = false, clock = 0, last = performance.now();
-      let visible = true, contentSkipped = false;
-      let paused = prefersReducedMotion.matches;
-      let previewKind = null, pinnedKind = null;
-      let head = null, sources = [], impacts = [], trails = [];
-
-      const activeKind = () => previewKind ?? pinnedKind;
-
-      function syncToggle() {
-        if (!simToggle) return;
-        simToggle.setAttribute("aria-pressed", String(paused));
-        simToggle.setAttribute("aria-label", paused ? "Play simulation animation" : "Stop simulation animation");
-        const stopEl = simToggle.querySelector(".sim-toggle-stop");
-        const playEl = simToggle.querySelector(".sim-toggle-play");
-        if (stopEl) stopEl.hidden = paused;
-        if (playEl) playEl.hidden = !paused;
-      }
-
-      function buildLayout() {
-        const rect = simWrap.getBoundingClientRect();
-        W = rect.width; H = rect.height;
-        if (W < 10 || H < 10) return;
-        simCanvas.width = Math.floor(W * dpr);
-        simCanvas.height = Math.floor(H * dpr);
-        simCanvas.style.width = `${W}px`;
-        simCanvas.style.height = `${H}px`;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const isNarrow = W < 420;
-        const isTiny = W < 360;
-        const cx = W * 0.5;
-        const cy = isNarrow ? H * 0.48 : H * 0.46;
-        const r = Math.min(W, H) * (isTiny ? 0.11 : isNarrow ? 0.12 : 0.125);
-        if (r < 16) return;
-        head = { cx, cy, r };
-        const insetX = isTiny ? 0.2 : isNarrow ? 0.18 : 0.16;
-        const insetTop = isNarrow ? 0.24 : 0.22;
-        const insetBottom = isNarrow ? 0.76 : 0.74;
-        const plateR = Math.min(W, H) * (isNarrow ? 0.058 : 0.052);
-        const raw = [
-          { x: insetX, y: insetTop, kind: "book", label: "Study", color: CFG.accent },
-          { x: 1 - insetX, y: insetTop - 0.02, kind: "code", label: "Code", color: CFG.steel },
-          { x: insetX, y: insetBottom, kind: "tools", label: "Tools", color: CFG.steel },
-          { x: 1 - insetX, y: insetBottom, kind: "idea", label: "Ideas", color: CFG.accent },
-        ];
-        sources = raw.map((s, i) => {
-          const sx = s.x * W, sy = s.y * H;
-          const dx = cx - sx, dy = cy - sy;
-          const dist = Math.hypot(dx, dy) || 1;
-          const ux = dx / dist, uy = dy / dist;
-          const target = { x: cx - ux * r * 0.98, y: cy - uy * r * 0.98 };
-          const perp = { x: -uy, y: ux };
-          const bow = (i % 2 === 0 ? 1 : -1) * dist * 0.22;
-          const mid = { x: (sx + target.x) / 2 + perp.x * bow, y: (sy + target.y) / 2 + perp.y * bow };
-          const count = i % 2 === 0 ? 3 : 2;
-          const baseSpeed = 0.18 + i * 0.02;
-          return {
-            x: sx, y: sy, kind: s.kind, color: s.color, target, mid, rot: 0, plateR, label: s.label,
-            particles: Array.from({ length: count }, (_, k) => ({
-              t: (k / count + i * 0.17) % 1, speed: baseSpeed + k * 0.02, offset: k * 0.33,
-            })),
-          };
-        });
-      }
-
-      function quadPoint(p0, c, p1, tVal) {
-        const it = 1 - tVal;
-        return {
-          x: it * it * p0.x + 2 * it * tVal * c.x + tVal * tVal * p1.x,
-          y: it * it * p0.y + 2 * it * tVal * c.y + tVal * tVal * p1.y,
-        };
-      }
-      function quadTangent(p0, c, p1, tVal) {
-        return {
-          x: 2 * (1 - tVal) * (c.x - p0.x) + 2 * tVal * (p1.x - c.x),
-          y: 2 * (1 - tVal) * (c.y - p0.y) + 2 * tVal * (p1.y - c.y),
-        };
-      }
-      function drawGrid() {
-        const step = 22;
-        ctx.save();
-        ctx.fillStyle = CFG.grid;
-        for (let y = 14; y < H; y += step) {
-          for (let x = 14; x < W; x += step) {
-            ctx.beginPath(); ctx.arc(x, y, 0.75, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        ctx.restore();
-      }
-      function drawShoulders() {
-        if (!head) return;
-        const { cx, cy, r } = head;
-        const shTop = cy + r * 0.72;
-        const shL = cx - r * 1.42;
-        const shR = cx + r * 1.42;
-        const bottom = H * 0.99;
-        ctx.save();
-        ctx.strokeStyle = CFG.shoulder; ctx.lineWidth = 1.45; ctx.globalAlpha = 0.6;
-        ctx.lineCap = "round"; ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(12, bottom);
-        ctx.quadraticCurveTo(18, shTop + 8, shL, shTop);
-        ctx.quadraticCurveTo(cx - r * 0.3, shTop - 2, cx - r * 0.92, cy + r * 0.55);
-        ctx.moveTo(W - 12, bottom);
-        ctx.quadraticCurveTo(W - 18, shTop + 8, shR, shTop);
-        ctx.quadraticCurveTo(cx + r * 0.3, shTop - 2, cx + r * 0.92, cy + r * 0.55);
-        ctx.stroke();
-        ctx.globalAlpha = 0.22; ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - r * 0.42, cy + r * 0.58);
-        ctx.quadraticCurveTo(cx, cy + r * 0.78, cx + r * 0.42, cy + r * 0.58);
-        ctx.stroke();
-        ctx.restore();
-      }
-      function drawHead(time) {
-        if (!head) return;
-        const { cx, cy, r } = head;
-        const pulse = 0.45 + 0.18 * Math.sin(time * 1.1);
-        const glow = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, r * 2.1);
-        glow.addColorStop(0, CFG.accent + "26");
-        glow.addColorStop(1, "transparent");
-        ctx.save();
-        ctx.globalAlpha = pulse; ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(cx, cy, r * 2.05, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        const fill = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.35, r * 0.2, cx, cy, r);
-        fill.addColorStop(0, "rgba(255,255,255,0.68)");
-        fill.addColorStop(0.55, "rgba(255,255,255,0.08)");
-        fill.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.save();
-        ctx.globalAlpha = 0.26; ctx.fillStyle = fill;
-        ctx.beginPath(); ctx.arc(cx, cy, r * 0.98, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.save();
-        ctx.strokeStyle = CFG.headStroke; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.94;
-        const breath = paused ? 1 : 1 + 0.012 * Math.sin(time * 1.4);
-        ctx.beginPath(); ctx.arc(cx, cy, r * breath, 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = 0.22; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-        ctx.save();
-        ctx.globalAlpha = 0.6 + 0.25 * Math.sin(time * 2.2);
-        ctx.fillStyle = CFG.accent;
-        ctx.beginPath(); ctx.arc(cx, cy - r * 0.72, 1.3, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        const labelSize = Math.max(9, Math.min(11, Math.round(Math.min(W, H) * 0.026)));
-        ctx.save();
-        ctx.font = `600 ${labelSize}px var(--font-jetbrains), monospace`;
-        ctx.textAlign = "center"; ctx.textBaseline = "top";
-        ctx.fillStyle = CFG.headStroke;
-        ctx.globalAlpha = paused ? 0.6 : 0.75;
-        ctx.fillText("DAILY PRACTICE", cx, cy + r + 10);
-        ctx.restore();
-      }
-      function drawSourceIcon(s, isFocused, isDimmed) {
-        const { x, y, kind, color, plateR } = s;
-        const isNarrow = W < 420;
-        const sz = Math.min(W, H) * (isNarrow ? 0.038 : 0.033);
-        const scale = isFocused ? 1.12 : 1;
-        const alpha = isDimmed ? 0.5 : 1;
-        ctx.save();
-        ctx.translate(x, y); ctx.scale(scale, scale); ctx.translate(-x, -y);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = isFocused ? color + "AA" : color + "55";
-        ctx.lineWidth = isFocused ? 1.8 : 1.2;
-        ctx.shadowColor = isFocused ? color + "28" : "rgba(0,0,0,0.08)";
-        ctx.shadowBlur = isFocused ? 14 : 8;
-        ctx.shadowOffsetY = 2;
-        ctx.beginPath();
-        const pr = 11;
-        const left = x - plateR, top = y - plateR, w = plateR * 2, h = plateR * 2;
-        if (typeof ctx.roundRect === "function") ctx.roundRect(left, top, w, h, pr);
-        else {
-          ctx.moveTo(left + pr, top);
-          ctx.arcTo(left + w, top, left + w, top + h, pr);
-          ctx.arcTo(left + w, top + h, left, top + h, pr);
-          ctx.arcTo(left, top + h, left, top, pr);
-          ctx.arcTo(left, top, left + w, top, pr);
-        }
-        ctx.fill();
-        ctx.shadowColor = "transparent";
-        ctx.stroke();
-        ctx.restore();
-        ctx.save();
-        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
-        ctx.lineCap = "round"; ctx.lineJoin = "round";
-        ctx.globalAlpha = alpha * 0.96;
-        if (kind === "book") {
-          ctx.beginPath();
-          ctx.moveTo(x, y - sz * 0.6);
-          ctx.bezierCurveTo(x - sz * 1.45, y - sz * 0.95, x - sz * 1.45, y + sz * 0.65, x - sz * 0.05, y + sz * 0.45);
-          ctx.moveTo(x, y - sz * 0.6);
-          ctx.bezierCurveTo(x + sz * 1.45, y - sz * 0.95, x + sz * 1.45, y + sz * 0.65, x + sz * 0.05, y + sz * 0.45);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(x, y - sz * 0.6); ctx.lineTo(x, y + sz * 0.58); ctx.stroke();
-          ctx.globalAlpha = alpha * 0.55; ctx.lineWidth = 0.95;
-          ctx.beginPath();
-          ctx.moveTo(x - sz * 0.95, y - sz * 0.15); ctx.lineTo(x - sz * 0.22, y - sz * 0.05);
-          ctx.moveTo(x + sz * 0.22, y - sz * 0.05); ctx.lineTo(x + sz * 0.95, y - sz * 0.15);
-          ctx.stroke();
-        } else if (kind === "code") {
-          ctx.font = `600 ${Math.round(sz * 1.45)}px var(--font-jetbrains), monospace`;
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText("</>", x, y + 1);
-        } else if (kind === "tools") {
-          if (!paused) s.rot += 0.007;
-          ctx.save();
-          ctx.translate(x, y); ctx.rotate(s.rot * 0.6);
-          ctx.beginPath(); ctx.arc(0, -sz * 0.35, sz * 0.32, -0.9, Math.PI * 2 - 0.9); ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(sz * 0.08, -sz * 0.05); ctx.lineTo(sz * 0.06, sz * 0.78); ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(-sz * 0.12, -sz * 0.58); ctx.lineTo(sz * 0.12, -sz * 0.58); ctx.stroke();
-          ctx.restore();
-        } else if (kind === "idea") {
-          ctx.beginPath(); ctx.arc(x, y - sz * 0.18, sz * 0.72, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(x - sz * 0.34, y + sz * 0.55); ctx.lineTo(x + sz * 0.34, y + sz * 0.55);
-          ctx.moveTo(x - sz * 0.26, y + sz * 0.74); ctx.lineTo(x + sz * 0.26, y + sz * 0.74);
-          ctx.stroke();
-          ctx.globalAlpha = alpha * 0.75; ctx.lineWidth = 1.05;
-          ctx.beginPath();
-          ctx.moveTo(x - sz * 0.18, y - sz * 0.42); ctx.lineTo(x - sz * 0.18, y + sz * 0.06);
-          ctx.moveTo(x + sz * 0.18, y - sz * 0.42); ctx.lineTo(x + sz * 0.18, y + sz * 0.06);
-          ctx.stroke();
-          ctx.globalAlpha = alpha * 0.45;
-          ctx.beginPath();
-          ctx.moveTo(x, y - sz * 1.05); ctx.lineTo(x, y - sz * 0.88); ctx.stroke();
-        }
-        ctx.restore();
-        ctx.restore();
-      }
-      function drawSourceLabel(s, isFocused, isDimmed) {
-        if (!head) return;
-        const { x, y, plateR } = s;
-        const isNarrow = W < 420;
-        const size = Math.max(10, Math.min(13, Math.round(Math.min(W, H) * 0.032)));
-        ctx.save();
-        ctx.font = `${isFocused ? 700 : 600} ${size}px var(--font-inter), system-ui, sans-serif`;
-        ctx.fillStyle = s.color;
-        ctx.globalAlpha = isFocused ? 1 : isDimmed ? 0.45 : 0.82;
-        ctx.textBaseline = "middle";
-        const label = SOURCE_DETAILS[s.kind].title;
-        if (isNarrow) {
-          ctx.textAlign = "center";
-          ctx.fillText(label, x, y + plateR + size * 0.9);
-        } else if (x < head.cx) {
-          ctx.textAlign = "right";
-          ctx.fillText(label, x - plateR - 10, y);
-        } else {
-          ctx.textAlign = "left";
-          ctx.fillText(label, x + plateR + 10, y);
-        }
-        ctx.restore();
-      }
-      function drawParticle(pos, dir, color, alpha) {
-        const len = Math.hypot(dir.x, dir.y) || 1;
-        const nx = dir.x / len, ny = dir.y / len;
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.26;
-        ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(pos.x - nx * 9, pos.y - ny * 9); ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
-        ctx.restore();
-        const grad = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 7);
-        grad.addColorStop(0, color);
-        grad.addColorStop(0.5, color + "AA");
-        grad.addColorStop(1, "transparent");
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.95; ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(pos.x, pos.y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.globalAlpha = alpha;
-        ctx.beginPath(); ctx.arc(pos.x, pos.y, 1.55, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-      function drawImpacts(dt) {
-        impacts = impacts.filter((im) => im.age < im.life);
-        for (const im of impacts) {
-          im.age += dt;
-          const p = im.age / im.life;
-          const ease = 1 - Math.pow(1 - p, 2);
-          ctx.save();
-          ctx.strokeStyle = im.color;
-          ctx.globalAlpha = (1 - p) * 0.85;
-          ctx.lineWidth = 1.3 + (1 - p) * 0.6;
-          ctx.beginPath(); ctx.arc(im.x, im.y, 2 + ease * 14, 0, Math.PI * 2); ctx.stroke();
-          if (p < 0.45) {
-            ctx.globalAlpha = (1 - p / 0.45) * 0.55;
-            ctx.fillStyle = im.color;
-            ctx.beginPath(); ctx.arc(im.x, im.y, 1.6, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
-        }
-      }
-      function renderScene(dt) {
-        if (!head) return;
-        ctx.clearRect(0, 0, W, H);
-        drawGrid();
-        const active = activeKind();
-        for (const s of sources) {
-          const isFocused = active === s.kind;
-          const isDimmed = active !== null && !isFocused;
-          const wob = Math.sin(clock * 0.9 + s.x * 0.01) * 3;
-          const mx = s.mid.x + wob, my = s.mid.y - wob * 0.5;
-          ctx.save();
-          ctx.strokeStyle = s.color;
-          ctx.globalAlpha = isFocused ? 0.5 : isDimmed ? 0.07 : 0.22;
-          ctx.lineWidth = isFocused ? 1.6 : 1;
-          ctx.setLineDash([3, 5]);
-          ctx.lineDashOffset = -clock * 22;
-          ctx.beginPath();
-          ctx.moveTo(s.x, s.y);
-          ctx.quadraticCurveTo(mx, my, s.target.x, s.target.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.globalAlpha = isFocused ? 0.2 : isDimmed ? 0.04 : 0.1;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.moveTo(s.x, s.y);
-          ctx.quadraticCurveTo(mx, my, s.target.x, s.target.y);
-          ctx.stroke();
-          ctx.restore();
-          for (const p of s.particles) {
-            if (!paused && dt > 0) {
-              const boost = isFocused ? 1.35 : 1;
-              p.t += p.speed * dt * 0.42 * boost;
-              if (p.t >= 1) {
-                p.t -= 1;
-                impacts.push({ x: s.target.x, y: s.target.y, age: 0, life: 0.52, color: s.color });
-                trails.push({ x: s.target.x, y: s.target.y, a: 1 });
-              }
-            }
-            const pm = { x: mx, y: my };
-            const pos = quadPoint({ x: s.x, y: s.y }, pm, s.target, p.t);
-            const tan = quadTangent({ x: s.x, y: s.y }, pm, s.target, p.t);
-            const a = p.t < 0.08 ? p.t / 0.08 : p.t > 0.88 ? (1 - p.t) / 0.12 : 1;
-            drawParticle(pos, tan, s.color, Math.max(0, Math.min(1, a)) * (isDimmed ? 0.35 : 1));
-          }
-        }
-        drawShoulders();
-        drawHead(clock);
-        for (const s of sources) {
-          const isFocused = active === s.kind;
-          const isDimmed = active !== null && !isFocused;
-          drawSourceIcon(s, isFocused, isDimmed);
-          drawSourceLabel(s, isFocused, isDimmed);
-        }
-        if (!paused) drawImpacts(dt);
-        if (trails.length && !paused) {
-          trails = trails.filter((tr) => tr.a > 0.02);
-          for (const tr of trails) {
-            tr.a *= 0.92;
-            ctx.save();
-            ctx.globalAlpha = tr.a * 0.35;
-            ctx.fillStyle = CFG.accent;
-            ctx.beginPath(); ctx.arc(tr.x, tr.y, 1.2, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-          }
-        }
-      }
-      function shouldAnimate() {
-        return visible && !contentSkipped && !document.hidden && !paused;
-      }
-      function frame(now) {
-        if (!running) return;
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-        if (!paused) clock += dt;
-        renderScene(dt);
-        if (shouldAnimate()) raf = requestAnimationFrame(frame);
-        else running = false;
-      }
-      function syncLoop() {
-        if (shouldAnimate()) {
-          if (!running) {
-            running = true;
-            last = performance.now();
-            raf = requestAnimationFrame(frame);
-          }
-        } else {
-          running = false;
-          cancelAnimationFrame(raf);
-          renderScene(0);
-        }
-      }
-      function triggerPulse(kind) {
-        const targetSource = kind ? sources.find((s) => s.kind === kind) : undefined;
-        if (targetSource) {
-          impacts.push({ x: targetSource.target.x, y: targetSource.target.y, age: 0, life: 0.6, color: targetSource.color });
-        } else if (head) {
-          impacts.push({ x: head.cx, y: head.cy, age: 0, life: 0.65, color: CFG.accent });
-        }
-        renderScene(0);
-      }
-      const pickKind = (clientX, clientY) => {
-        const rect = simCanvas.getBoundingClientRect();
-        const px = clientX - rect.left, py = clientY - rect.top;
-        for (const s of sources) {
-          const hitR = Math.max(s.plateR * 1.6, 30);
-          if (Math.hypot(px - s.x, py - s.y) <= hitR) return s.kind;
-        }
-        return null;
+  /* ---------- Portfolio pyramid (CSS 3D strip between hero and marquee) ----------
+     Slow auto-spin + drag with inertia, transform-only. Paused while
+     offscreen or the tab is hidden; under reduced motion there is no
+     auto-spin (dragging still works — it is directly finger-driven). */
+  {
+    const pyrStage = document.getElementById("pyramid-stage");
+    const pyrEl = document.getElementById("hero-pyramid");
+    if (pyrStage && pyrEl) {
+      let ry = -24;
+      let rx = -16;
+      let vel = 0;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let visible = false;
+      let lastT = performance.now();
+      const applyPyr = () => {
+        pyrEl.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
       };
-      const syncCursor = () => simCanvas.classList.toggle("is-active", !!activeKind());
-      simCanvas.addEventListener("pointermove", (e) => {
-        const match = pickKind(e.clientX, e.clientY);
-        if (previewKind !== match) {
-          previewKind = match;
-          syncCursor();
-          if (!shouldAnimate()) renderScene(0);
+      applyPyr();
+      new IntersectionObserver((entries) => {
+        visible = entries[0]?.isIntersecting ?? false;
+        lastT = performance.now();
+      }, { threshold: 0.12 }).observe(pyrStage);
+      const pyrTick = (now) => {
+        requestAnimationFrame(pyrTick);
+        const dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        if (!visible || document.hidden || dragging) return;
+        if (!prefersReducedMotion.matches) ry += dt * 24;
+        if (vel) {
+          ry += vel * dt;
+          vel *= Math.exp(-2.4 * dt);
+          if (Math.abs(vel) < 1) vel = 0;
         }
+        applyPyr();
+      };
+      requestAnimationFrame(pyrTick);
+      pyrStage.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        vel = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        try { pyrStage.setPointerCapture(e.pointerId); } catch {}
       });
-      simCanvas.addEventListener("pointerleave", () => {
-        if (previewKind !== null) {
-          previewKind = null;
-          syncCursor();
-          if (!shouldAnimate()) renderScene(0);
-        }
+      pyrStage.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        ry += dx * 0.35;
+        rx = Math.max(-75, Math.min(75, rx + dy * 0.25));
+        vel = vel * 0.6 + dx * 0.35 * 60 * 0.4;
+        applyPyr();
       });
-      simCanvas.addEventListener("pointerdown", (e) => {
-        const match = pickKind(e.clientX, e.clientY);
-        if (!match) return;
-        pinnedKind = pinnedKind === match ? null : match;
-        syncCursor();
-        if (pinnedKind) triggerPulse(pinnedKind);
-        else renderScene(0);
-      });
-      const ro = new ResizeObserver(() => { buildLayout(); renderScene(0); });
-      ro.observe(simWrap);
-      const io = new IntersectionObserver(
-        (entries) => { visible = entries[0]?.isIntersecting ?? true; syncLoop(); },
-        { threshold: 0.05 }
-      );
-      io.observe(simWrap);
-      simWrap.addEventListener("contentvisibilityautostatechange", (e) => {
-        contentSkipped = Boolean(e.skipped);
-        syncLoop();
-      });
-      document.addEventListener("visibilitychange", syncLoop);
-      window.addEventListener("resize", () => { buildLayout(); renderScene(0); });
-      prefersReducedMotion.addEventListener("change", (e) => {
-        paused = e.matches;
-        syncToggle();
-        syncLoop();
-      });
-      simToggle?.addEventListener("click", () => {
-        paused = !paused;
-        syncToggle();
-        syncLoop();
-      });
-      syncToggle();
-      buildLayout();
-      renderScene(0);
-      syncLoop();
+      const endPyrDrag = () => { dragging = false; };
+      pyrStage.addEventListener("pointerup", endPyrDrag);
+      pyrStage.addEventListener("pointercancel", endPyrDrag);
     }
   }
 

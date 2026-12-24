@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#e9f7f1" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content="Computer Science graduate and entrepreneur running Shahin Machinery and Hardware Store in Mymensingh, Bangladesh. Quality machinery, cycle parts, and general hardware supplies." />
     <meta name="keywords" content="Hardware Store, Machinery, Cycle Parts, Business, Entrepreneur, Mymensingh, Bangladesh, Shahin Machinery" />
@@ -33,9 +33,46 @@
           }
         } catch (e) {}
       })();
+      /* WebGL gate: swap in the 3D scenes pre-paint when supported. If the
+         Three.js module (scene3d.js) never signals ready — CDN blocked,
+         WebGL context lost, module error — remember the failure for this
+         tab (sessionStorage) and reload once: script.js picks the CSS-ring
+         fallback at parse time based on .has-webgl, so a mere class removal
+         would leave that ring static with dead controls. The session flag
+         also prevents a reload loop and keeps the fallback for this tab. */
+      (function () {
+        try {
+          if (window.sessionStorage.getItem("scene3d-off")) return;
+        } catch (e) {}
+        try {
+          var test = document.createElement("canvas");
+          var gl = test.getContext("webgl2") || test.getContext("webgl");
+          if (gl) {
+            document.documentElement.classList.add("has-webgl");
+            setTimeout(function () {
+              if (window.__scene3dReady) return;
+              try {
+                if (!window.sessionStorage.getItem("scene3d-off")) {
+                  window.sessionStorage.setItem("scene3d-off", "1");
+                  window.location.reload();
+                  return;
+                }
+              } catch (e) {}
+              document.documentElement.classList.remove("has-webgl");
+            }, 9000);
+          }
+        } catch (e) {}
+      })();
     </script>
   </head>
   <body>
+    <!-- Fixed 3D world behind the page: one WebGL scene the camera flies
+         through as you scroll, chapter by chapter. Pure decoration — all
+         content lives in the DOM below; if WebGL/Three.js is unavailable
+         the gradient fallback underneath simply shows through. -->
+    <div class="webgl-fallback-bg" aria-hidden="true"></div>
+    <canvas id="webgl-bg" aria-hidden="true" tabindex="-1"></canvas>
+
     <div id="top" class="page-top">
       <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
@@ -60,6 +97,9 @@
           </ul>
 
           <div class="nav-controls">
+            <button type="button" class="touch-target nav-motion-btn" id="motion-toggle" aria-label="Pause 3D motion" aria-pressed="false" title="Pause 3D motion">
+              <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a7.97 7.97 0 0 0 .1-6 8 8 0 0 0-6.9-4.4"/><path d="M12 2.8a3 3 0 0 1 3 3"/><path d="M4.6 9a8 8 0 0 0-.1 6 8 8 0 0 0 6.9 4.4"/><path d="M12 21.2a3 3 0 0 1-3-3"/></svg>
+            </button>
             <button type="button" class="touch-target nav-menu-btn" id="sheet-trigger" aria-label="Open navigation menu" aria-haspopup="dialog" aria-controls="mobile-sheet" aria-expanded="false">
               <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
             </button>
@@ -93,7 +133,7 @@
           <div class="outer-inner">
 
             <!-- HERO -->
-            <section class="hero">
+            <section class="hero" id="hero" data-chapter="0">
               <div class="hero-copy">
                 <div class="hero-badge" data-hero style="--d:0s">
                   <span class="hero-badge-item hero-badge-muted">
@@ -149,6 +189,11 @@
                       <img src="assets/sayid-new.webp" alt="Sarowar Jahan Sayid" width="800" height="800" class="hero-photo" fetchpriority="high" />
                     </div>
                   </div>
+                  <!-- Floating layers: pushed toward the viewer in the photo's
+                       3D tilt (translateZ), drifting on their own clocks. -->
+                  <span class="hero-chip hero-chip-code" aria-hidden="true">&lt;/&gt;</span>
+                  <span class="hero-chip hero-chip-gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg></span>
+                  <span class="hero-chip hero-chip-store" aria-hidden="true">SINCE 2026</span>
                   <a href="#store" class="touch-target hero-photo-store" aria-label="Explore Shahin Machinery Store" title="Shahin Machinery Store">
                     <svg class="hero-store-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
                   </a>
@@ -156,23 +201,43 @@
               </div>
             </section>
 
-            <!-- LEARNING SIMULATION -->
-            <section id="simulation" aria-labelledby="simulation-title" class="simulation-section">
-              <div class="simulation-inner">
-                <div class="simulation-head" data-motion="rise">
-                  <span class="eyebrow">Continuous Learning</span>
-                  <h2 id="simulation-title" data-split>Study, build, serve</h2>
-                  <p>CS foundations, full-stack code, everyday tools, and business ideas — all feeding the way the store runs today.</p>
-                </div>
-                <div class="simulation-mount" data-skew>
-                  <div class="simulation-wrap" id="simulation-wrap" data-parallax="0.03">
-                    <p class="visually-hidden">Interactive diagram illustrating continuous learning from Study, Code, Tools, and Ideas into daily practice.</p>
-                    <canvas id="simulation-canvas" aria-hidden="true"></canvas>
-                    <button type="button" class="touch-target simulation-toggle" id="simulation-toggle" aria-pressed="false" aria-label="Stop simulation animation">
-                      <span class="sim-toggle-stop"><svg class="icon-12 fill-current" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>Stop</span>
-                      <span class="sim-toggle-play" hidden><svg class="icon-14 sim-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Play</span>
-                    </button>
+
+            <section class="pyr-strip" aria-label="3D pyramid — code, hardware, store, and Mymensingh on its four faces">
+              <div class="pyr-stage" id="pyramid-stage" data-motion="rise">
+                <div class="pyr-scene">
+                  <div class="pyramid" id="hero-pyramid" aria-hidden="true">
+                    <div class="pyr-face">
+                      <div class="pyr-tri"></div>
+                      <div class="pyr-label">
+                        <svg class="pyr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+                        <span>Code</span>
+                      </div>
+                    </div>
+                    <div class="pyr-face pyr-face-invert">
+                      <div class="pyr-tri"></div>
+                      <div class="pyr-label">
+                        <svg class="pyr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg>
+                        <span>Hardware</span>
+                      </div>
+                    </div>
+                    <div class="pyr-face">
+                      <div class="pyr-tri"></div>
+                      <div class="pyr-label">
+                        <svg class="pyr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
+                        <span>Store</span>
+                      </div>
+                    </div>
+                    <div class="pyr-face pyr-face-invert">
+                      <div class="pyr-tri"></div>
+                      <div class="pyr-label">
+                        <svg class="pyr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>Mymensingh</span>
+                      </div>
+                    </div>
+                    <div class="pyr-base">SAYID ✦</div>
+                    <div class="pyr-apex">✦</div>
                   </div>
+                  <div class="pyr-shadow" aria-hidden="true"></div>
                 </div>
               </div>
             </section>
@@ -192,7 +257,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- ABOUT -->
-            <section id="about" tabindex="-1" class="content-section">
+            <section id="about" tabindex="-1" class="content-section" data-chapter="1">
               <div>
                 <span class="eyebrow">01 · Background</span>
                 <h2 class="section-title" data-split>About</h2>
@@ -238,7 +303,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- GALLERY -->
-            <section id="gallery" tabindex="-1" class="content-section">
+            <section id="gallery" tabindex="-1" class="content-section" data-chapter="2">
               <div>
                 <span class="eyebrow">02 · Visual Journal</span>
                 <h2 class="section-title" data-split>Life In Frames</h2>
@@ -248,6 +313,14 @@
               <div class="mt-6 reveal-target" data-reveal>
                 <div class="gallery-ring-root" id="gallery-ring">
                   <p class="visually-hidden" role="status" aria-live="polite" id="gallery-announcement"></p>
+
+                  <!-- WebGL photo ring (shown only with WebGL support; the
+                       CSS 3D ring below remains the fallback). Drag to spin,
+                       click a frame to open it, arrow keys work too. -->
+                  <div class="gallery-webgl-wrap" id="gallery-webgl-wrap">
+                    <canvas id="gallery-webgl" tabindex="0" role="img" aria-label="Life in frames photo gallery in 3D. Drag or use arrow keys to spin the ring. Activate a frame to open its full preview."></canvas>
+                    <p class="gallery-webgl-hint" aria-hidden="true">Drag to spin · Click a frame to open</p>
+                  </div>
 
                   <div class="ring-stage" id="ring-stage" role="region" aria-roledescription="carousel" aria-label="Life in frames photo gallery">
                     <div class="ring" id="ring">
@@ -339,7 +412,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- JOURNEY -->
-            <section id="journey" tabindex="-1" class="content-section">
+            <section id="journey" tabindex="-1" class="content-section" data-chapter="3">
               <div>
                 <span class="eyebrow">03 · Timeline</span>
                 <h2 class="section-title" data-split>My Journey</h2>
@@ -418,7 +491,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- GITHUB -->
-            <section id="github" tabindex="-1" class="content-section">
+            <section id="github" tabindex="-1" class="content-section" data-chapter="4">
               <div class="github-root" id="github-root">
                 <div class="section-head-row">
                   <div>
@@ -463,7 +536,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- EDUCATION -->
-            <section id="education" tabindex="-1" class="content-section">
+            <section id="education" tabindex="-1" class="content-section" data-chapter="5">
               <div>
                 <span class="eyebrow">05 · Academic</span>
                 <h2 class="section-title" data-split>Education</h2>
@@ -530,7 +603,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- STORE -->
-            <section id="store" tabindex="-1" class="content-section">
+            <section id="store" tabindex="-1" class="content-section" data-chapter="6">
               <div class="section-head-row">
                 <div>
                   <span class="eyebrow">06 · Business</span>
@@ -641,7 +714,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- CONTACT -->
-            <section id="contact" tabindex="-1" class="content-section">
+            <section id="contact" tabindex="-1" class="content-section" data-chapter="7">
               <div>
                 <span class="eyebrow">07 · Connect</span>
                 <h2 class="section-title" data-split>Get In Touch</h2>
@@ -756,5 +829,15 @@
     </div>
 
     <script src="script.js"></script>
+    <!-- 3D scenes (Three.js via CDN import map). scene3d.js sets
+         window.__scene3dReady when both scenes initialize; without it
+         the head gate removes .has-webgl and fallbacks appear. -->
+    <script type="importmap">
+      { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      } }
+    </script>
+    <script type="module" src="scene3d.js"></script>
   </body>
 </html>
