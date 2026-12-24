@@ -960,20 +960,6 @@ function init() {
     hudLinks.forEach((a, i) => a.classList.toggle("is-active", i === idx));
   };
 
-  /* Pause plumbing: nav toggle (user) + sim toggle (event) + reduced motion. */
-  let userPaused = false;
-  const motionToggle = document.getElementById("motion-toggle");
-  const syncMotionToggle = () => {
-    if (!motionToggle) return;
-    const paused = userPaused || reducedMotion.matches;
-    motionToggle.setAttribute("aria-pressed", String(paused));
-    motionToggle.setAttribute("aria-label", paused ? "Resume 3D motion" : "Pause 3D motion");
-    motionToggle.title = paused ? "Resume 3D motion" : "Pause 3D motion";
-  };
-  motionToggle?.addEventListener("click", () => { userPaused = !userPaused; syncMotionToggle(); });
-  reducedMotion.addEventListener?.("change", syncMotionToggle);
-  syncMotionToggle();
-
   /* DOM 3D: sections tilt as they fly past center; hero photo tilts
      with the pointer (fine pointers, motion allowed). */
   chapterEls.forEach((el) => el.classList.add("fly-panel"));
@@ -1113,7 +1099,7 @@ function init() {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (document.hidden) return;
-    const isPaused = userPaused || reducedMotion.matches;
+    const isPaused = reducedMotion.matches;
     if (!isPaused) animTime += dt;
     const animDt = isPaused ? 0 : dt;
 

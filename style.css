@@ -1169,16 +1169,6 @@ html.has-webgl .ring-stage { display: none; }
   color: var(--muted-foreground); padding: 0.35rem 0.8rem; backdrop-filter: blur(8px);
 }
 
-/* Nav 3D-motion toggle (only meaningful with WebGL) */
-.nav-motion-btn {
-  display: none; height: 2.25rem; width: 2.25rem; place-items: center; border-radius: 999px;
-  border: 1px solid var(--border); background: color-mix(in oklab, var(--card) 90%, transparent);
-  color: var(--foreground); box-shadow: var(--shadow-sm); transition: background-color 150ms ease, color 150ms ease;
-}
-html.has-webgl .nav-motion-btn { display: grid; }
-.nav-motion-btn:hover { background: var(--muted); }
-.nav-motion-btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
-
 /* Chapter HUD: fixed dot rail built by scene3d.js */
 .chapter-hud {
   position: fixed; right: 1.1rem; top: 50%; transform: translateY(-50%); z-index: 45;
