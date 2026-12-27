@@ -33,13 +33,15 @@
           }
         } catch (e) {}
       })();
-      /* WebGL gate: swap in the 3D scenes pre-paint when supported. If the
-         Three.js module (scene3d.js) never signals ready — CDN blocked,
-         WebGL context lost, module error — remember the failure for this
-         tab (sessionStorage) and reload once: script.js picks the CSS-ring
-         fallback at parse time based on .has-webgl, so a mere class removal
-         would leave that ring static with dead controls. The session flag
-         also prevents a reload loop and keeps the fallback for this tab. */
+      /* WebGL gate: swap in the in-container 3D gallery ring pre-paint when
+         supported. If the Three.js module (scene3d.js) never signals ready
+         — CDN blocked, WebGL context lost, module error — remember the
+         failure for this tab (sessionStorage) and reload once: script.js
+         picks the CSS-ring fallback at parse time based on .has-webgl, so a
+         mere class removal would leave that ring static with dead controls.
+         The session flag also prevents a reload loop and keeps the fallback
+         for this tab. Outside the main container there is no 3D at all —
+         only the animated color background (style.css .color-bg). */
       (function () {
         try {
           if (window.sessionStorage.getItem("scene3d-off")) return;
@@ -66,12 +68,12 @@
     </script>
   </head>
   <body>
-    <!-- Fixed 3D world behind the page: one WebGL scene the camera flies
-         through as you scroll, chapter by chapter. Pure decoration — all
-         content lives in the DOM below; if WebGL/Three.js is unavailable
-         the gradient fallback underneath simply shows through. -->
-    <div class="webgl-fallback-bg" aria-hidden="true"></div>
-    <canvas id="webgl-bg" aria-hidden="true" tabindex="-1"></canvas>
+    <!-- Outside the main container: color animation only — a fixed,
+         slowly drifting aurora gradient behind/beside the column
+         (style.css .color-bg). No 3D objects outside the container;
+         the 3D that remains (gallery ring, pyramid, hero tilt) lives
+         inside it. -->
+    <div class="color-bg" aria-hidden="true"></div>
 
     <div id="top" class="page-top">
       <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -130,7 +132,7 @@
           <div class="outer-inner">
 
             <!-- HERO -->
-            <section class="hero" id="hero" data-chapter="0">
+            <section class="hero" id="hero">
               <div class="hero-copy">
                 <div class="hero-badge" data-hero style="--d:0s">
                   <span class="hero-badge-item hero-badge-muted">
@@ -254,7 +256,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- ABOUT -->
-            <section id="about" tabindex="-1" class="content-section" data-chapter="1">
+            <section id="about" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">01 · Background</span>
                 <h2 class="section-title" data-split>About</h2>
@@ -300,7 +302,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- GALLERY -->
-            <section id="gallery" tabindex="-1" class="content-section" data-chapter="2">
+            <section id="gallery" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">02 · Visual Journal</span>
                 <h2 class="section-title" data-split>Life In Frames</h2>
@@ -409,7 +411,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- JOURNEY -->
-            <section id="journey" tabindex="-1" class="content-section" data-chapter="3">
+            <section id="journey" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">03 · Timeline</span>
                 <h2 class="section-title" data-split>My Journey</h2>
@@ -488,7 +490,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- GITHUB -->
-            <section id="github" tabindex="-1" class="content-section" data-chapter="4">
+            <section id="github" tabindex="-1" class="content-section">
               <div class="github-root" id="github-root">
                 <div class="section-head-row">
                   <div>
@@ -533,7 +535,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- EDUCATION -->
-            <section id="education" tabindex="-1" class="content-section" data-chapter="5">
+            <section id="education" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">05 · Academic</span>
                 <h2 class="section-title" data-split>Education</h2>
@@ -600,7 +602,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- STORE -->
-            <section id="store" tabindex="-1" class="content-section" data-chapter="6">
+            <section id="store" tabindex="-1" class="content-section">
               <div class="section-head-row">
                 <div>
                   <span class="eyebrow">06 · Business</span>
@@ -711,7 +713,7 @@
             <div class="separator" role="separator" aria-hidden="true"></div>
 
             <!-- CONTACT -->
-            <section id="contact" tabindex="-1" class="content-section" data-chapter="7">
+            <section id="contact" tabindex="-1" class="content-section">
               <div>
                 <span class="eyebrow">07 · Connect</span>
                 <h2 class="section-title" data-split>Get In Touch</h2>
@@ -826,9 +828,11 @@
     </div>
 
     <script src="script.js"></script>
-    <!-- 3D scenes (Three.js via CDN import map). scene3d.js sets
-         window.__scene3dReady when both scenes initialize; without it
-         the head gate removes .has-webgl and fallbacks appear. -->
+    <!-- 3D gallery ring (Three.js via CDN import map), inside the main
+         container only. scene3d.js sets window.__scene3dReady when it
+         initializes; without it the head gate removes .has-webgl, the
+         CSS-ring fallback appears, and the color background is all that
+         shows outside the container. -->
     <script type="importmap">
       { "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",

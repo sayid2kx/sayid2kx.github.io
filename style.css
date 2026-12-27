@@ -49,11 +49,6 @@
   --accent-soft: rgba(13, 148, 136, 0.08);
   --grain-opacity: 0.014;
   --main-gradient: linear-gradient(180deg, #c2d8cf, #b6c6c0);
-  /* Half of the main column (960px, see .main-wrap below) plus an 8px
-     breathing gap. The desktop 3D canvas is masked to the two free
-     strips outside 2× this width; scene3d.js centres each station in
-     those strips using the same 488px value. */
-  --main-col-half: 488px;
   --hairline: 1px solid #c7dbd3;
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
@@ -1001,31 +996,32 @@ body.sheet-open, body.lightbox-open { overflow: hidden; }
 }
 
 /* ============================================================
-   3D WORLD — fixed WebGL canvas layer, glass panels, tilt layers,
-   WebGL gallery, chapter HUD. Everything below only *adds* to the
-   base design above; without WebGL (.has-webgl absent) the page
-   falls back to the CSS ring gallery + static sim diagram.
+   COLOR BACKGROUND + IN-CONTAINER 3D — outside the main container
+   there is only the animated color background (.color-bg); every
+   3D layer below (glass panels, hero tilt layers, WebGL gallery,
+   pyramid) lives inside the container. Without WebGL (.has-webgl
+   absent) the page falls back to the CSS ring gallery.
    ============================================================ */
 
-/* Film grain sits over the 3D world (it was behind the page before). */
+/* Film grain sits over the color background. */
 body::before { z-index: 90; }
 
 /* Signature ground: layered linear gradients (green -> teal ->
    purple -> gray). The ::before wash is the slowly drifting aurora
    band; ::after is a faint dot grid. Both are pure paint (transform
    drift only) and frozen under reduced motion. */
-.webgl-fallback-bg {
+.color-bg {
   position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
   background: var(--bg-linear);
 }
-.webgl-fallback-bg::before {
+.color-bg::before {
   content: ""; position: absolute; inset: -18% -10%;
   background:
     linear-gradient(115deg, transparent 10%, rgba(52, 211, 153, 0.22) 30%, rgba(45, 212, 191, 0.18) 44%, transparent 62%),
     linear-gradient(62deg, transparent 44%, rgba(167, 139, 250, 0.2) 60%, rgba(148, 163, 184, 0.16) 76%, transparent 92%),
     linear-gradient(180deg, transparent 52%, rgba(110, 231, 183, 0.14) 72%, transparent 96%);
 }
-.webgl-fallback-bg::after {
+.color-bg::after {
   content: ""; position: absolute; inset: 0;
   background-image: radial-gradient(rgba(13, 118, 110, 0.09) 1px, transparent 1.3px);
   background-size: 26px 26px;
@@ -1037,30 +1033,17 @@ body::before { z-index: 90; }
   to { transform: translate3d(2.5%, 1.5%, 0) rotate(-0.4deg); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .webgl-fallback-bg::before { animation: bg-aurora-drift 26s ease-in-out infinite alternate; }
+  .color-bg::before { animation: bg-aurora-drift 26s ease-in-out infinite alternate; }
 }
-/* Background flight scene: desktop only, and only in the two free
-   strips beside the main column — the centre band (the 960px column
-   plus the --main-col-half gap) is masked out, so no 3D shows through
-   the glass panel. Below 1200px the canvas stays hidden entirely
-   (scene3d.js also skips building/rendering it); the in-container 3D
-   (pyramid, gallery ring, hero tilt) is unaffected on every screen. */
-#webgl-bg {
-  position: fixed; inset: 0; z-index: 0; display: none;
-  width: 100%; height: 100%; pointer-events: none;
-}
-@media (min-width: 1200px) {
-  #webgl-bg {
-    display: block;
-    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - var(--main-col-half) - 24px), transparent calc(50% - var(--main-col-half)), transparent calc(50% + var(--main-col-half)), #000 calc(50% + var(--main-col-half) + 24px));
-            mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - var(--main-col-half) - 24px), transparent calc(50% - var(--main-col-half)), transparent calc(50% + var(--main-col-half)), #000 calc(50% + var(--main-col-half) + 24px));
-  }
-}
-/* The page glass floats above the world instead of painting over it. */
+/* The page glass floats above the color background instead of painting
+   over it, so the drifting aurora tints the strips beside the column
+   (and faintly through the panel). No 3D renders outside the container;
+   the in-container 3D (pyramid, gallery ring, hero tilt) is unaffected
+   on every screen size. */
 .page-top { background: transparent; z-index: 1; }
 
-/* Narrower column + more transparent glass so the 3D stations beside
-   and behind the panel stay visible while flying past. */
+/* Narrower column + translucent glass so the color background beside
+   and behind the panel stays visible. */
 .main-wrap { max-width: 960px; }
 .outer-frame {
   background: conic-gradient(from var(--frame-angle, 0deg), #cfe3da, #a7f3d0, #c9d6d2, #99f6e4, #ddd6fe, #d3dbe0, #cfe3da);
@@ -1070,10 +1053,10 @@ body::before { z-index: 90; }
   background: var(--glass-linear);
   -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
 }
-/* Low-end phones: backdrop blur over an animated WebGL canvas is the
-   single most expensive thing on this page, so phones get a whisper
-   of blur and a more opaque panel instead (the 3D world still shows
-   at the edges, in the gallery canvas, and through the hero). */
+/* Low-end phones: large-area backdrop blur is the single most
+   expensive repaint on this page, so phones get a whisper of blur
+   and a more opaque panel instead (the color background still shows
+   at the edges, and the gallery canvas through the hero area). */
 @media (max-width: 639.98px) {
   .outer-inner {
     background: linear-gradient(180deg, rgba(247, 254, 251, 0.95) 0%, rgba(240, 253, 250, 0.92) 38%, rgba(245, 243, 255, 0.93) 78%, rgba(237, 242, 244, 0.95) 100%);
@@ -1187,36 +1170,12 @@ html.has-webgl .ring-stage { display: none; }
   color: var(--muted-foreground); padding: 0.35rem 0.8rem; backdrop-filter: blur(8px);
 }
 
-/* Chapter HUD: fixed dot rail built by scene3d.js */
-.chapter-hud {
-  position: fixed; right: 1.1rem; top: 50%; transform: translateY(-50%); z-index: 45;
-  display: none; flex-direction: column; align-items: flex-end; gap: 0.8rem;
-}
-html.has-webgl .chapter-hud { display: flex; }
-@media (max-width: 1199.98px) { .chapter-hud { display: none !important; } }
-.chapter-hud a {
-  display: flex; align-items: center; gap: 0.55rem; color: var(--muted-foreground);
-  font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
-}
-.chapter-hud .hud-dot {
-  width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0;
-  border: 1px solid rgba(17, 17, 19, 0.45); background: transparent;
-  transition: all 300ms var(--ease-expo);
-}
-.chapter-hud .hud-label { opacity: 0; transform: translateX(6px); transition: all 300ms var(--ease-expo); }
-.chapter-hud a:hover .hud-label, .chapter-hud a.is-active .hud-label { opacity: 1; transform: translateX(0); }
-.chapter-hud a.is-active { color: var(--primary); }
-.chapter-hud a.is-active .hud-dot { background: linear-gradient(135deg, #34d399, #2dd4bf, #a78bfa); border-color: var(--primary); transform: scale(1.5); box-shadow: 0 0 12px rgba(13, 148, 136, 0.35); }
-
 /* Footer: deepened end of the same linear gradient — teal into violet,
    the one dark slab anchoring the light page. */
 .site-footer {
   background: linear-gradient(135deg, #0c2b28 0%, #134e4a 42%, #312e81 82%, #2e1065 100%);
   border-top: 1px solid var(--border);
 }
-
-/* Sections the scroll-flight tilts in 3D (scene3d.js sets the transform) */
-.fly-panel { transform-origin: 50% 50%; will-change: transform; }
 
 /* Touch-target fix: on coarse pointers the base stylesheet sets
    `.touch-target:not(...) { position: relative }` (specificity 0,2,0),
@@ -1228,8 +1187,8 @@ html.has-webgl .chapter-hud { display: flex; }
 .touch-target.lightbox-close { position: absolute; }
 .touch-target.scroll-top-btn { position: fixed; }
 
-/* No WebGL: nothing to see through the glass, so keep the panel
-   nearly opaque (the gradient world still frames it at the edges). */
+/* No WebGL: keep the panel nearly opaque (the animated color
+   background still frames it at the edges). */
 html:not(.has-webgl) .outer-inner {
   background: linear-gradient(180deg, #f7fefb 0%, #eefcf6 32%, #f5f3ff 68%, #edf2f4 100%);
   -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -1243,7 +1202,6 @@ html:not(.has-webgl) .outer-inner {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-chip, .hero-chip-gear svg { animation: none !important; }
-  .fly-panel { transform: none !important; }
 }
 
 /* ---------- 3D pyramid strip (between hero and marquee) ----------
