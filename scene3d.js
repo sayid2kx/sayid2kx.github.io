@@ -26,12 +26,19 @@ const isCoarse = window.matchMedia("(pointer: coarse)").matches;
 const CAPTIONS = [
   "01 — PRESENCE", "02 — FOCUS", "03 — STILL", "04 — FORM",
   "05 — LIFE", "06 — TERRAIN", "07 — EQUILIBRIUM",
+  "08 — SHADE", "09 — PORTRAIT", "10 — NIGHT", "11 — HERITAGE",
 ];
-const PHOTOS = [1, 2, 3, 4, 5, 6, 7].map((n) => `assets/sayid${n}.jpg`);
+const PHOTOS = [
+  "assets/sayid1.jpg", "assets/sayid2.jpg", "assets/sayid3.jpg",
+  "assets/sayid4.jpg", "assets/sayid5.jpg", "assets/sayid6.jpg",
+  "assets/sayid7.jpg", "assets/sayid8.jpg", "assets/sayid9.png",
+  "assets/sayid10.jpg", "assets/sayid11.jpg",
+];
 /* Focal points matching the CSS ring's per-photo object-position. */
 const PHOTO_FOCALS = [
   [0.5, 0.22], [0.5, 0.18], [0.5, 0.2], [0.5, 0.22],
   [0.5, 0.22], [0.5, 0.5], [0.5, 0.5],
+  [0.5, 0.38], [0.5, 0.35], [0.5, 0.4], [0.5, 0.25],
 ];
 
 /* Low-end phone tier (e.g. Helio G-class, 4 GB RAM): coarse pointer on a
@@ -230,7 +237,7 @@ function initGallery(scene, canvas) {
   const pauseIcon = document.getElementById("gallery-pause-icon");
   const playIcon = document.getElementById("gallery-play-icon");
   const activeIndex = () => {
-    const wrapped = ((Math.round(-gallery.targetRotY / STEP) % 7) + 7) % 7;
+    const wrapped = ((Math.round(-gallery.targetRotY / STEP) % PHOTOS.length) + PHOTOS.length) % PHOTOS.length;
     return wrapped;
   };
   const syncDots = () => {
@@ -242,12 +249,12 @@ function initGallery(scene, canvas) {
     return a;
   };
   const goTo = (idx, announce = true) => {
-    const n = ((idx % 7) + 7) % 7;
+    const n = ((idx % PHOTOS.length) + PHOTOS.length) % PHOTOS.length;
     const target = -n * STEP;
     let delta = ((target - gallery.targetRotY) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
     gallery.targetRotY += delta;
     syncDots();
-    if (announce && announcement) announcement.textContent = `Frame ${n + 1} of 7: ${CAPTIONS[n]}`;
+    if (announce && announcement) announcement.textContent = `Frame ${n + 1} of ${PHOTOS.length}: ${CAPTIONS[n]}`;
   };
   const syncPause = () => {
     if (!pauseBtn) return;

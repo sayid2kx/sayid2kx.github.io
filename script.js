@@ -399,10 +399,15 @@
     { src: "assets/sayid5.jpg", label: "Life Outside Work", objectPosition: "50% 22%" },
     { src: "assets/sayid6.jpg", label: "Local Roots", objectPosition: "50% 50%" },
     { src: "assets/sayid7.jpg", label: "Work-Life Balance", objectPosition: "50% 50%" },
+    { src: "assets/sayid8.jpg", label: "Sunglasses Selfie", objectPosition: "50% 38%" },
+    { src: "assets/sayid9.png", label: "Studio Portrait", objectPosition: "50% 35%" },
+    { src: "assets/sayid10.jpg", label: "Night Portrait", objectPosition: "50% 40%" },
+    { src: "assets/sayid11.jpg", label: "Traditional Portrait", objectPosition: "50% 25%" },
   ];
   const GALLERY_CAPTIONS = [
     "01 — PRESENCE", "02 — FOCUS", "03 — STILL", "04 — FORM",
     "05 — LIFE", "06 — TERRAIN", "07 — EQUILIBRIUM",
+    "08 — SHADE", "09 — PORTRAIT", "10 — NIGHT", "11 — HERITAGE",
   ];
   const TOTAL = GALLERY_ITEMS.length;
   const STEP = 360 / TOTAL;
@@ -453,8 +458,11 @@
   function layoutRing() {
     const cell = cells[0];
     if (!cell) return;
-    const factor = window.innerWidth >= 640 ? 1.32 : 1.18;
-    const R = Math.max(145, cell.offsetWidth * factor);
+    // Radius from the frame count: half-width / tan(half-step) is the
+    // smallest radius where neighbouring cards (11 now, step ~33deg)
+    // don't intersect; 1.08 leaves a small gap between cards.
+    const halfStep = (STEP * Math.PI) / 360;
+    const R = Math.max(145, (cell.offsetWidth / 2 / Math.tan(halfStep)) * 1.08);
     ringState.radius = R;
     cells.forEach((c, idx) => {
       c.style.transform = `rotateY(${idx * STEP}deg) translateZ(${R}px)`;
