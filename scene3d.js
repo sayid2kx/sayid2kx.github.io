@@ -219,6 +219,12 @@ function initGallery(scene, canvas) {
       raycaster.setFromCamera(pointer, gallery.camera);
       const hits = raycaster.intersectObjects(photoMeshes, false);
       if (hits.length) {
+        // A touch tap is followed by compatibility mouse events; with
+        // the lightbox already open here, that click lands on its
+        // overlay and would close it instantly. Canceling the
+        // pointerup suppresses it where supported — script.js also
+        // ignores overlay clicks right after opening, as a backstop.
+        try { e.preventDefault(); } catch { /* noop */ }
         window.dispatchEvent(new CustomEvent("gallery:open", {
           detail: { index: hits[0].object.userData.index, opener: canvas },
         }));

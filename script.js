@@ -428,6 +428,7 @@
   let stageVisible = true;
   let lightboxIndex = null;
   let lastOpener = null;
+  let lightboxOpenedAt = 0;
 
   function syncPauseButton() {
     if (!pauseBtn) return;
@@ -661,6 +662,7 @@
   function openLightbox(index, opener) {
     if (!lightboxRoot) return;
     lightboxIndex = index;
+    lightboxOpenedAt = performance.now();
     lastOpener = opener || ringCards[index] || null;
     lightboxRoot.hidden = false;
     renderLightbox();
@@ -699,7 +701,13 @@
     }
   });
   lightboxCloseBtn?.addEventListener("click", closeLightbox);
-  lightboxOverlay?.addEventListener("click", closeLightbox);
+  lightboxOverlay?.addEventListener("click", () => {
+    // A touch tap that opens the lightbox (WebGL pointerup) is followed
+    // by a compatibility click that hit-tests onto the overlay — that
+    // click must not instantly close what the tap just opened.
+    if (performance.now() - lightboxOpenedAt < 500) return;
+    closeLightbox();
+  });
   lightboxPrevBtn?.addEventListener("click", () => {
     if (lightboxIndex === null) return;
     lightboxIndex = (lightboxIndex - 1 + TOTAL) % TOTAL;
