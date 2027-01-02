@@ -190,7 +190,11 @@ function initGallery(scene, canvas) {
     frame.position.z = 2.95;
     holder.add(frame);
     const spr = makeTextSprite(CAPTIONS[i], 1.5, "#111113");
-    spr.position.set(0, -1.38, 3.04);
+    const captionHeight = 1.5 * (192 / 1024);
+    const slabBottom = (PLANE_H + 0.12) / 2;
+    // Keep the caption tucked closer to the frame on touch screens.
+    const captionGap = isCoarse ? 0.02 : 0.04;
+    spr.position.set(0, -slabBottom - captionGap - captionHeight / 2, 3.04);
     holder.add(spr);
     group.add(holder);
   });
