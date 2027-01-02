@@ -595,22 +595,24 @@ body.sheet-open, body.lightbox-open { overflow: hidden; }
 @media (hover: hover) { .gallery-dots button:hover span { background: rgba(17, 17, 19, 0.5); } }
 .gallery-dots button[aria-current="true"] span { width: 1.75rem; background: var(--primary); }
 
-/* Mobile controls: 11 dots + 2 arrows overflow a phone-width row (the
-   arrows were clipped off-screen by the frame). Stack instead: arrows
-   on their own centered row, dots full-width below sharing the row
-   evenly (flex slots also stop the active pill shifting neighbors). */
+/* Mobile controls: keep arrows on their own row and give each frame dot
+   a 44px touch target. The dots wrap into two centered rows on phones. */
 @media (max-width: 639.98px) {
-  .gallery-controls { flex-wrap: wrap; row-gap: 0.375rem; }
-  .gallery-dots { order: 3; flex-basis: 100%; justify-content: center; gap: 0; }
-  .gallery-dots button { flex: 1 1 0; min-width: 0; max-width: 2rem; padding: 0; }
-  .gallery-dots button[aria-current="true"] { min-width: 0; }
+  .gallery-controls { flex-wrap: wrap; row-gap: 0.375rem; column-gap: 0.625rem; }
+  .gallery-nav-btn { width: 2.75rem; height: 2.75rem; }
+  .gallery-dots {
+    order: 3; flex: 0 1 100%; width: min(100%, 16.5rem); max-width: 16.5rem;
+    flex-wrap: wrap; justify-content: center; gap: 0;
+  }
+  .gallery-dots button { flex: 0 0 2.75rem; width: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; }
+  .gallery-dots button[aria-current="true"] { min-width: 2.75rem; }
   .gallery-dots button span { height: 0.5rem; width: 0.5rem; }
-  .gallery-dots button[aria-current="true"] span { width: 1rem; }
+  .gallery-dots button[aria-current="true"] span { width: 1.25rem; }
   /* Resting at the bottom of the viewport, the controls would sit
      under the fixed scroll-top button — give the section a deeper,
      notch-aware bottom pad on phones. */
   #gallery { padding-bottom: 4.5rem; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
-  .ring-stage { height: min(320px, 68dvh); }
+  .ring-stage { height: clamp(220px, 68dvh, 320px); }
 }
 
 /* ---------- Journey ---------- */
@@ -1216,9 +1218,9 @@ html.has-webgl .ring-stage { display: none; }
 }
 #gallery-webgl:active { cursor: grabbing; }
 @media (max-width: 639.98px) {
-  /* Cap by viewport height too: a fixed 350px overflows short and
-     landscape phone screens. */
-  #gallery-webgl { height: min(350px, 68dvh); }
+  /* Keep the frame large on short phones while respecting landscape
+     screens and the available dynamic viewport height. */
+  #gallery-webgl { height: clamp(220px, 68dvh, 350px); }
   .gallery-webgl-hint .hint-default { display: none; }
   .gallery-webgl-hint .hint-touch { display: inline; }
 }

@@ -117,19 +117,32 @@ function addLights(scene) {
 
 function makeTextSprite(text, worldW, color = "#111113") {
   const c = document.createElement("canvas");
-  c.width = 1024; c.height = 160;
+  c.width = 1024; c.height = 192;
   const ctx = c.getContext("2d");
-  ctx.font = '700 74px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 72px "JetBrains Mono", ui-monospace, monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(255,255,255,0.9)";
-  ctx.shadowBlur = 10;
+  ctx.fillStyle = "rgba(255,255,255,0.94)";
+  ctx.beginPath();
+  ctx.moveTo(54, 22);
+  ctx.arcTo(1000, 22, 1000, 52, 30);
+  ctx.arcTo(1000, 170, 970, 170, 30);
+  ctx.arcTo(24, 170, 24, 140, 30);
+  ctx.arcTo(24, 22, 54, 22, 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(124,58,237,0.72)";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
   ctx.fillStyle = color;
-  ctx.fillText(text, 512, 84);
+  ctx.fillText(text, 512, 96, 920);
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  spr.scale.set(worldW, worldW * (160 / 1024), 1);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  spr.scale.set(worldW, worldW * (192 / 1024), 1);
   return spr;
 }
 
@@ -157,9 +170,10 @@ function initGallery(scene, canvas) {
     const holder = new THREE.Group();
     holder.rotation.y = i * STEP;
     const tex = loadSizedTexture(texLoader, src, lite3d ? 640 : 1024, PLANE_ASPECT, PHOTO_FOCALS[i]);
-    const faceMat = new THREE.MeshStandardMaterial({
-      map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.52, roughness: 0.65, metalness: 0.05,
-    });
+    // Photo colors should come directly from the source image. Lighting and
+    // the emissive map were stacking on the texture and washing highlights
+    // toward white, so the two photo faces use an unlit, un-tone-mapped mat.
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     // Photo on BOTH faces of the slab (like the CSS cards' visible
     // backfaces) — no more black rectangles when the ring turns.
     const edgeMat = matDark();
@@ -176,7 +190,7 @@ function initGallery(scene, canvas) {
     frame.position.z = 2.95;
     holder.add(frame);
     const spr = makeTextSprite(CAPTIONS[i], 1.5, "#111113");
-    spr.position.set(0, -1.38, 2.95);
+    spr.position.set(0, -1.38, 3.04);
     holder.add(spr);
     group.add(holder);
   });
@@ -415,11 +429,11 @@ function init() {
     galleryCamera.lookAt(0, 0, 0);
     galleryCamera.updateProjectionMatrix();
   };
-  let resizeTimer = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 120);
-  });
+  // Mobile browser chrome and orientation changes can resize the canvas
+  // without a reliable window resize event. Follow the element itself so
+  // the renderer and camera always match its current CSS dimensions.
+  const galleryResizeObserver = new ResizeObserver(resize);
+  galleryResizeObserver.observe(galleryCanvas);
 
   /* Gallery render gating: only while near the viewport. */
   let galleryVisible = false;
